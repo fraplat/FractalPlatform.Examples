@@ -30,7 +30,12 @@ Do not change the platform when the task is an application.
 8. Write `README.md`: screens, roles, how to run, what is not done.
 9. Report what was checked and what was not. Name new entries in the list of platform issues (rule 15). A successful build does not check the database, layouts and dimensions: they are loaded only when the application starts.
 
-Run and debug the application only when the user wants it at this stage. Use Sandbox in `None` mode for it, see [Docs/Sandbox.md](Docs/Sandbox.md).
+Run and debug the application only when the user wants it at this stage. Follow [Strategy](Docs/Sandbox.md#strategy):
+
+- Debug logic and standard forms in `--InterfaceType=None`. Without own layouts it is enough, do not start `Web`.
+- Own layouts: when the logic works, start `--InterfaceType=Web --Api=true` once and check pages with the width 1280 and 390. Read `/browser/layout` first, take screenshots when it has no problems.
+- Run a whole scenario by one command, not a command for each request.
+- Rebuild only after a change of C#. Data and dimensions need `{"resetDatabase":true}`, layouts need `/browser/reload`. Stop Sandbox before a build.
 
 ## Hard rules
 

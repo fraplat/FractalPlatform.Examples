@@ -83,6 +83,21 @@ namespace FractalPlatform.Sandbox.Api
             return result;
         }
 
+        /// <summary>
+        /// Opens the active form again: changes of its layout are visible without a new start.
+        /// </summary>
+        public Task<JObject> Reload()
+        {
+            var url = _sessions.Execute(
+                null,
+                x => x.GetActiveFormUrl());
+
+            return Act(
+                "reload",
+                null,
+                x => _browser.Navigate(_server.UrlAddress + url));
+        }
+
         public Task<JObject> Click(ClickRequest request)
         {
             CheckTarget(request);

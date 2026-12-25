@@ -38,6 +38,7 @@ namespace FractalPlatform.Sandbox.Api
                 "GET /browser/layout": "problems of the layout (outside of the screen, covered, cut text, broken images, names which are not replaced) and elements which a user can click with selectors and positions. ?width=390, ?texts=true - also texts",
                 "POST /browser/click": "real click: {\"text\":\"Save\"} or {\"selector\":\"#btnSave\"}. \"count\":2 - double click, \"button\":\"right\" - context menu",
                 "POST /browser/type": "{\"selector\":\"[name=Title]\",\"value\":\"text\"} - replaces a value, chooses an item of a list or a date. \"key\":\"Enter\" - presses it after the text",
+                "POST /browser/reload": "open the page of the active form again, for example after a change of its layout",
                 "POST /browser/size": "size of the screen for next requests: {\"width\":390,\"height\":844}, {} - back to 1280x800",
                 "GET /browser/errors": "errors since the last action: scripts, console, requests with a status 400 and more, errors of the application",
                 "GET /browser/profile": "time of the last action: server, html rendering, events of the application, loading of the page, scripts, styles, layout, all requests"
@@ -343,6 +344,11 @@ namespace FractalPlatform.Sandbox.Api
             if (IsRoute(request, "POST", "/browser/type"))
             {
                 return await FindBrowser().Type(await ReadBody<TypeRequest>(request));
+            }
+
+            if (IsRoute(request, "POST", "/browser/reload"))
+            {
+                return await FindBrowser().Reload();
             }
 
             if (IsRoute(request, "POST", "/browser/size"))

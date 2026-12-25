@@ -420,7 +420,7 @@ namespace FractalPlatform.Sandbox
                 Console.BackgroundColor = ConsoleColor.Black;
                 Console.ForegroundColor = ConsoleColor.Green;
 
-                var appSettings = File.ReadAllText("appsettings.json");
+                var appSettings = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "appsettings.json"));
 
                 var options = JsonConvert.DeserializeObject<Options>(appSettings);
 

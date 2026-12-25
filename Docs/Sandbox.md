@@ -1,5 +1,7 @@
 # How to run and test an application in Sandbox
 
+Which mode to start and when is in [Strategy](#strategy), read it first: it saves most of the time.
+
 Sandbox with `InterfaceType` `None` runs one application without UI and gives a REST service to control it. An agent reads the active form as JSON, raises an event and checks the form which is returned.
 
 The API was checked with TaskTracker, Booking, Helpdesk, InvoiceManager and several small examples. Statements marked with *(not run)* come from reading the code only.
@@ -8,6 +10,7 @@ With `InterfaceType` `Web` and `--Api=true` the same service also controls a rea
 
 How to write an application is in [ProjectGuide.md](ProjectGuide.md), short rules are in [AGENTS.md](../AGENTS.md).
 
+- [Strategy](#strategy)
 - [Quick start](#quick-start)
 - [How it works](#how-it-works)
 - [Endpoints](#endpoints)
@@ -21,6 +24,56 @@ How to write an application is in [ProjectGuide.md](ProjectGuide.md), short rule
 - [Errors and their causes](#errors-and-their-causes)
 - [What None mode does not check](#what-none-mode-does-not-check)
 
+## Strategy
+
+**Debug everything in `None`. Start `Web` only for pages with an own layout, when their logic already works.**
+
+| What is checked | Mode |
+|-----------------|------|
+| Logic, access, validation, statuses, calculated values, saved data | `None` |
+| Standard forms, without a file in `Layouts/` | `None`. The platform draws them, there is nothing of the application to check in `Web` |
+| Several users at once | `None`, `Web` has one session |
+| Slow events and queries | `None`, `/profile` |
+| Own layouts: html, styles, a phone | `Web` |
+| Links and scripts of a layout | `Web`. `None` clicks an attribute even if the html has no link for it |
+| Time of rendering and loading of a page | `Web`, `/browser/profile` |
+
+If the application does not have `Layouts/`, do not start `Web` at all. Exceptions: the user asks how it looks, or an error is seen only in a browser.
+
+Time of the same steps, Helpdesk, December 2026:
+
+| | `None` | `Web` |
+|---|--------|-------|
+| Start until the API is ready | 1.2 s | 2.5 s |
+| Sign in, open a list, open a document, close it, start again | 0.6 s | 0.9 s by `/event`, 1.6 s by real clicks |
+
+Sandbox itself is fast. Most of the time is spent by separate commands of the agent and by extra builds, so save them first.
+
+### Order of work
+
+1. Build the application once and start `None`.
+2. Write one script with a whole scenario for each role and run it by one command. Print only what is checked: `ok`, `openForms`, `validationErrors`, needed fields. Do not run a command for each request.
+3. Correct all found errors together, then repeat the scenarios which they touch. Do not go to `Web` while there are errors.
+4. No own layouts: finish here.
+5. Start `Web` once and leave it running. Open each page by `/event`, it is faster than clicks.
+6. For each page call `/browser/layout` with the width 1280 and 390 and read `problems` and `errors`. It is text, so it is cheaper than an image. Correct the html, call `POST /browser/reload`, repeat.
+7. When `problems` is empty, take one screenshot for each width and look at it: colors, distances and alignment are not in `problems`.
+8. Go through the main scenario by real clicks once, to check links and scripts of the layouts.
+
+Do not leave all layouts to the end when there are many of them. Check the first page in `Web` as soon as it is ready, then write others: a mistake in a common header or style is corrected once, not on each page.
+
+Do not repeat in `Web` what was checked in `None`: both use the same forms and events. After a change of C# repeat the scenario in `None` only.
+
+### What to do after a change
+
+| Changed | Action |
+|---------|--------|
+| Html in `Layouts/` | `POST /browser/reload`. No build, no restart. The same for styles and images in `Files/` *(not run)* |
+| Documents and dimensions in `Database/` | `POST /start` with `{"resetDatabase":true}`. No build, no restart |
+| C# | `POST /stop`, build the project of the application only, start again |
+
+Stop **every** Sandbox of this application before a build. A running one holds the dll: the build waits for more than 10 seconds and fails.
+
 ## Quick start
 
 1. The dll of the application has to be in `Assemblies` of `FractalPlatform.Sandbox/appsettings.json`.
@@ -28,9 +81,12 @@ How to write an application is in [ProjectGuide.md](ProjectGuide.md), short rule
 3. Start Sandbox **in the background**: the process works until `POST /stop` or Ctrl+C.
 
 ```bash
+dotnet build FractalPlatform.Sandbox
 dotnet build Projects/FractalPlatform.TaskTracker
-dotnet run --project FractalPlatform.Sandbox -- --AppName=TaskTracker --InterfaceType=None
+FractalPlatform.Sandbox/bin/Debug/net11.0-windows7.0/FractalPlatform.Sandbox.exe --AppName=TaskTracker --InterfaceType=None
 ```
+
+Sandbox is built only once, until its own code or `appsettings.json` is changed. `dotnet run --project FractalPlatform.Sandbox -- ...` also works, but it checks the build each time: 4 seconds instead of 1.
 
 Arguments replace values of `appsettings.json` for this run only, so do not edit that file for a test: `--AppName=`, `--InterfaceType=`, `--UrlTag=` (the part of the address after `?tag=`).
 
@@ -52,13 +108,31 @@ post /event '{"event":"save","values":{"Title":"First task","Priority":"High"}}'
 post /stop '{}'
 ```
 
+The same as one command, from the start to the stop. Print less for a long scenario:
+
+```bash
+S=FractalPlatform.Sandbox/bin/Debug/net11.0-windows7.0/FractalPlatform.Sandbox.exe
+LOG=$(mktemp)
+$S --AppName=TaskTracker --InterfaceType=None > $LOG 2>&1 &
+for i in $(seq 100); do grep -q "is ready on\|Error" $LOG && break; sleep 0.1; done
+U=$(grep "is ready on" $LOG | grep -o "http://127.0.0.1:[0-9]*")
+[ -z "$U" ] && cat $LOG
+post() { echo "> $2"; curl -s -m 30 -H "Content-Type: application/json" -d "$2" "$U$1" | grep -E '"(ok|message|code)"|^  "openForms"' -A1; }
+
+post /event '{"event":"click","control":"NewTask"}'
+post /event '{"event":"save","values":{"Title":""}}'
+post /stop '{}'
+```
+
+Do not call `wait` without a number of a process in such a script: it waits for Sandbox too, which works until `/stop`.
+
 In PowerShell:
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8123/event -Method Post -ContentType application/json -Body '{"event":"click","control":"NewTask"}' | ConvertTo-Json -Depth 20
 ```
 
-After a change of code, documents or dimensions: `POST /stop`, build, start again.
+What to do after a change of code, data or layouts is in [Strategy](#what-to-do-after-a-change).
 
 ## How it works
 
@@ -291,10 +365,10 @@ Use it when a control is hidden, read only or refuses a value and it is not clea
 
 ## Browser
 
-Use `None` to check logic, it is faster. Use the browser to check how pages look and work: layouts, styles, scripts, a phone.
+When to use it is in [Strategy](#strategy).
 
 ```bash
-dotnet run --project FractalPlatform.Sandbox -- --AppName=Booking --InterfaceType=Web --Api=true
+FractalPlatform.Sandbox/bin/Debug/net11.0-windows7.0/FractalPlatform.Sandbox.exe --AppName=Booking --InterfaceType=Web --Api=true
 ```
 
 Two addresses are used: pages are on the first free port, the API is on the next one. Take the address from the line `API of Booking application is ready on ...`. The window is outside of the screen, `--ShowWindow=true` shows it. The database is a temporary copy, as in `None`. Without `--Api=true` the `Web` mode has no API and works with the database of the project.
@@ -307,6 +381,7 @@ It is WebView2, the engine of Edge. Nothing has to be installed, but it works in
 | `GET /browser/layout` | Problems of the layout and elements which a user can click, with selectors and positions. `?width=390`, `?texts=true` - also texts with fonts and colors |
 | `POST /browser/click` | A real click: `{"text":"Save"}` or `{"selector":"#btnSave"}`. `"count":2` - double click, `"button":"right"` - context menu |
 | `POST /browser/type` | `{"selector":"[name=title]","value":"First task"}` replaces the value, also chooses an item of a list or a date. `"key":"Enter"` presses it after the text |
+| `POST /browser/reload` | Opens the page of the active form again, after a change of its layout |
 | `POST /browser/size` | Screen for next requests: `{"width":390,"height":844}`. `{}` returns 1280x800 |
 | `GET /browser/errors` | Errors since the last action |
 | `GET /browser/profile` | Time of the last action |
@@ -451,7 +526,7 @@ Start each scenario with `{"resetDatabase":true}`, then scenarios do not depend 
 - [ ] Slow actions: `/profile` does not have an event which is called too many times or makes the same query again.
 - [ ] Yes and No of every confirmation. After a deletion the document is not in `/database`, and documents which refer to it are consistent.
 - [ ] Pages by a link: right tag, wrong tag, no tag.
-- [ ] Own layouts, in the browser: every page with the width 1280 and 390 has no `problems` and `errors`, its screenshot looks right.
+- [ ] Only for own layouts, in `Web`: every page with the width 1280 and 390 has no `problems` and `errors`, its screenshot looks right.
 
 In the report name the scenarios which were run, their results and what was not checked.
 
@@ -469,6 +544,7 @@ In the report name the scenarios which were run, their results and what was not 
 | `Application does not have opened forms` | The application closed its last form or `OnStart` failed. `POST /start` returns the error |
 | `POST needs the header 'Content-Type: application/json'` | `curl -d` sends another type without `-H` |
 | Changes of code are not visible | The application was not built, or Sandbox was not started again |
+| `MSB3021`, `MSB3027 Could not copy` in a build | Sandbox with this application is still running: `POST /stop`, then build |
 
 ## What None mode does not check
 
