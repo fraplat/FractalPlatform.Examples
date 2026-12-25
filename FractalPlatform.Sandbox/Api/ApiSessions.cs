@@ -35,32 +35,48 @@ namespace FractalPlatform.Sandbox.Api
         {
             lock (_lock)
             {
-                var name = string.IsNullOrWhiteSpace(request.Session) ? MAIN_SESSION : request.Session;
-
-                var userSession = _createSession(
-                    request,
-                    request.ResetDatabase ? null : _instance);
-
-                if (request.ResetDatabase)
-                {
-                    _sessions.Clear(); //their forms show data of the previous database
-                }
-
-                _instance = userSession.Application.Instance;
-
-                var session = new ApiSession(
-                    name,
-                    userSession);
-
-                _sessions[name] = session;
-
-                return session.Start();
+                return Create(request).Start();
             }
         }
 
-        public JObject Execute(
+        /// <summary>
+        /// The same, but the application is started by the first request of a browser.
+        /// </summary>
+        public void Open(StartRequest request)
+        {
+            lock (_lock)
+            {
+                Create(request);
+            }
+        }
+
+        private ApiSession Create(StartRequest request)
+        {
+            var name = string.IsNullOrWhiteSpace(request.Session) ? MAIN_SESSION : request.Session;
+
+            var userSession = _createSession(
+                request,
+                request.ResetDatabase ? null : _instance);
+
+            if (request.ResetDatabase)
+            {
+                _sessions.Clear(); //their forms show data of the previous database
+            }
+
+            _instance = userSession.Application.Instance;
+
+            var session = new ApiSession(
+                name,
+                userSession);
+
+            _sessions[name] = session;
+
+            return session;
+        }
+
+        public T Execute<T>(
             string name,
-            Func<ApiSession, JObject> func)
+            Func<ApiSession, T> func)
         {
             lock (_lock)
             {

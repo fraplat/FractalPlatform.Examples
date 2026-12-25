@@ -4,6 +4,8 @@ Sandbox with `InterfaceType` `None` runs one application without UI and gives a 
 
 The API was checked with TaskTracker, Booking, Helpdesk, InvoiceManager and several small examples. Statements marked with *(not run)* come from reading the code only.
 
+With `InterfaceType` `Web` and `--Api=true` the same service also controls a real browser: screenshots, clicks, problems of the layout, errors and time of the page. See [Browser](#browser).
+
 How to write an application is in [ProjectGuide.md](ProjectGuide.md), short rules are in [AGENTS.md](../AGENTS.md).
 
 - [Quick start](#quick-start)
@@ -13,6 +15,7 @@ How to write an application is in [ProjectGuide.md](ProjectGuide.md), short rule
 - [Events](#events)
 - [Post data](#post-data)
 - [Reading data](#reading-data)
+- [Browser](#browser)
 - [Recipes](#recipes)
 - [What to check](#what-to-check)
 - [Errors and their causes](#errors-and-their-causes)
@@ -286,6 +289,91 @@ Use it when a control is hidden, read only or refuses a value and it is not clea
 
 **`/context`** returns the user with roles, language and theme, `urlTag`, `now`, opened forms and other values of `Context`. Some of them are printed on forms, for example the name of the user.
 
+## Browser
+
+Use `None` to check logic, it is faster. Use the browser to check how pages look and work: layouts, styles, scripts, a phone.
+
+```bash
+dotnet run --project FractalPlatform.Sandbox -- --AppName=Booking --InterfaceType=Web --Api=true
+```
+
+Two addresses are used: pages are on the first free port, the API is on the next one. Take the address from the line `API of Booking application is ready on ...`. The window is outside of the screen, `--ShowWindow=true` shows it. The database is a temporary copy, as in `None`. Without `--Api=true` the `Web` mode has no API and works with the database of the project.
+
+It is WebView2, the engine of Edge. Nothing has to be installed, but it works in Windows only and does not show how Safari or Firefox draw the page.
+
+| Request | What it does |
+|---------|--------------|
+| `GET /browser/screenshot` | PNG of the screen. `?width=390&height=844` - another size for this image, `?full=true` - the whole page, `?selector=%23frm` - one element |
+| `GET /browser/layout` | Problems of the layout and elements which a user can click, with selectors and positions. `?width=390`, `?texts=true` - also texts with fonts and colors |
+| `POST /browser/click` | A real click: `{"text":"Save"}` or `{"selector":"#btnSave"}`. `"count":2` - double click, `"button":"right"` - context menu |
+| `POST /browser/type` | `{"selector":"[name=title]","value":"First task"}` replaces the value, also chooses an item of a list or a date. `"key":"Enter"` presses it after the text |
+| `POST /browser/size` | Screen for next requests: `{"width":390,"height":844}`. `{}` returns 1280x800 |
+| `GET /browser/errors` | Errors since the last action |
+| `GET /browser/profile` | Time of the last action |
+
+A width less than 768 is a phone: the page is shown by its `<meta name="viewport">`.
+
+```bash
+curl -s "$U/browser/screenshot?width=390&full=true" -o page.png
+post /browser/click '{"text":"Book a visit"}'
+post /browser/type '{"selector":"select[name=service]","value":"Haircut"}'
+```
+
+An action waits until the new page is loaded and returns the active form like `/event`, with one more property:
+
+```json
+"browser": { "action": "click Book a visit", "ms": 371.5, "isNewPage": true, "url": "http://127.0.0.1:8123/Booking/NewBooking/?ns=0&page=1", "errors": [] }
+```
+
+- `text` is the caption of an element, letter case is ignored. If several elements have it, the answer is 400 with their selectors.
+- An element which is hidden, disabled or covered by another one is refused with 400: a user can not click it either.
+- After `type` the control loses focus, so its event `change` is raised. With `key` it does not.
+- `dialogs` has texts of `alert` and `confirm`, they are always accepted. `newWindows` has addresses of links with `target="_blank"`, they are not opened.
+- `ok` is `false` when the form has validation errors or the application threw an error.
+
+`/form`, `/document`, `/database`, `/profile`, `/context`, `/sessions` and `/dimensions` work with the same user session. `POST /event` raises the event without a click and then opens the active form in the browser: sign in this way, then look at pages. A page which is opened again does not show validation errors, use a click to see them. Upload a file by `/event` too. There is only one user session in this mode, `main`.
+
+### Problems of the layout
+
+`problems` of `/browser/layout`, not more than 10 of each type:
+
+| Type | Meaning |
+|------|---------|
+| `outside`, `horizontalScroll` | An element or the page is wider than the screen |
+| `covered` | A user can not click the element, `message` says what is above it |
+| `cutText` | Text does not fit into a block with `overflow: hidden` |
+| `brokenImage` | An image is not loaded |
+| `token` | `@Name` is on the page instead of a value |
+| `noViewport` | No `<meta name="viewport">`, a phone shows a small copy of the desktop page |
+| `empty` | There is nothing on the page |
+
+An empty list does not mean that the page looks good: colors, alignment and distances are seen only on a screenshot. Check at least 1280 and 390. Standard forms without a layout are made for a desktop and are wide on a phone.
+
+The check scrolls the page and returns it back, so scripts of `onscroll` are called.
+
+### Errors of the page
+
+`source` is `application` (the server threw an error and shows its text instead of the page), `script`, `console` (`console.error`), `network` (a status 400 and more, or no answer) or another source of Chromium. A wrong name in a layout is an `application` error: the platform does not render such a page.
+
+### Time of the page
+
+```json
+{
+  "action": "click Book a visit", "ms": 371.5,
+  "server": { "ms": 89.3, "renderMs": 18.8, "events": [ { "event": "OnEventDimension", "count": 1, "selfMs": 32.08, "maxMs": 47.26 } ] },
+  "page": { "serverMs": 20.3, "firstPaintMs": 210, "domReadyMs": 147.4, "loadMs": 149.1, "htmlBytes": 4846, "elements": 43 },
+  "browser": { "scriptMs": 0.1, "styleMs": 2.0, "layoutMs": 2.7, "layoutCount": 2, "totalMs": 27.3, "memoryMb": 1.2 },
+  "requests": [ { "url": "http://127.0.0.1:8123/Booking/NewBooking/?ns=0&page=1", "method": "GET", "status": 200, "ms": 25.1, "bytes": 5030 } ]
+}
+```
+
+- `server` is the work of the application for all requests of the action: `renderMs` is creation of html, `events` is the summary of `/profile`, which has all details.
+- `page` is counted from the opening of the last page, `null` when the action did not open one. Its `serverMs` is the answer to the last request only.
+- `browser` is the work of Chromium: scripts, styles, positions of elements.
+- `ms` of the action includes up to 150 ms of waiting for a page which can be opened by a script, so an action without a new page is never faster. Compare the parts, not this number.
+- The first action after the start is slower. Repeat it before comparing.
+- Events of timers can get to this profile.
+
 ## Recipes
 
 ### Sign in
@@ -363,6 +451,7 @@ Start each scenario with `{"resetDatabase":true}`, then scenarios do not depend 
 - [ ] Slow actions: `/profile` does not have an event which is called too many times or makes the same query again.
 - [ ] Yes and No of every confirmation. After a deletion the document is not in `/database`, and documents which refer to it are consistent.
 - [ ] Pages by a link: right tag, wrong tag, no tag.
+- [ ] Own layouts, in the browser: every page with the width 1280 and 390 has no `problems` and `errors`, its screenshot looks right.
 
 In the report name the scenarios which were run, their results and what was not checked.
 
@@ -383,8 +472,8 @@ In the report name the scenarios which were run, their results and what was not 
 
 ## What None mode does not check
 
-- **Html.** Files of `Layouts/` are not rendered, so an error in `@Name.Value`, a broken page and styles are not visible. Start `--InterfaceType=Web` for them and look at `http://127.0.0.1:8123`.
-- **Which attributes are links in a layout.** The API lets you click any attribute of a form with a layout, even if the html has no link for it.
+- **Html.** Files of `Layouts/` are not rendered, so an error in `@Name.Value`, a broken page and styles are not visible. Check them in the [browser](#browser).
+- **Which attributes are links in a layout.** The API lets you click any attribute of a form with a layout, even if the html has no link for it. A click in the browser needs a real link.
 - **Load.** Requests of all sessions are executed one by one, so races of parallel requests are not visible.
 - **Messages between applications.** `SendMessage` returns `false` in Sandbox.
 - **Deployment.** Forbidden text in `.cs` files (rule 5 of `AGENTS.md`) is checked by the server only.

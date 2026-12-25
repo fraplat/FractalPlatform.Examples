@@ -32,6 +32,16 @@ namespace FractalPlatform.Sandbox.Api
                 "GET /context": "user, roles, url tag, date and opened forms",
                 "POST /stop": "stop the process"
               },
+              "browser": {
+                "about": "only for --InterfaceType=Web --Api=true: the real page of the active form. selector is a CSS selector, instead of it text finds an element by its caption",
+                "GET /browser/screenshot": "PNG image. ?width=390&height=844 - another size of the screen, ?full=true - the whole page, ?selector=#frm - one element",
+                "GET /browser/layout": "problems of the layout (outside of the screen, covered, cut text, broken images, names which are not replaced) and elements which a user can click with selectors and positions. ?width=390, ?texts=true - also texts",
+                "POST /browser/click": "real click: {\"text\":\"Save\"} or {\"selector\":\"#btnSave\"}. \"count\":2 - double click, \"button\":\"right\" - context menu",
+                "POST /browser/type": "{\"selector\":\"[name=Title]\",\"value\":\"text\"} - replaces a value, chooses an item of a list or a date. \"key\":\"Enter\" - presses it after the text",
+                "POST /browser/size": "size of the screen for next requests: {\"width\":390,\"height\":844}, {} - back to 1280x800",
+                "GET /browser/errors": "errors since the last action: scripts, console, requests with a status 400 and more, errors of the application",
+                "GET /browser/profile": "time of the last action: server, html rendering, events of the application, loading of the page, scripts, styles, layout, all requests"
+              },
               "sessions": "\"session\" in the body of POST /event and ?session= in every GET choose a user session, the default is \"main\"",
               "events": {
                 "form": "save, update, refresh, cancel, nextPage, prevPage, page (value), filter (value), language (value), theme (value)",
@@ -56,17 +66,23 @@ namespace FractalPlatform.Sandbox.Api
 
         private readonly ApiSessions _sessions;
 
+        private readonly BrowserApi _browser;
+
         private readonly Action _stop;
 
         private readonly WebApplication _webApp;
 
         public string UrlAddress { get; }
 
+        /// <param name="browser">Null when the application works without a browser</param>
         public ApiServer(
             ApiSessions sessions,
+            BrowserApi browser,
             Action stop)
         {
             _sessions = sessions;
+
+            _browser = browser;
 
             _stop = stop;
 
@@ -87,13 +103,28 @@ namespace FractalPlatform.Sandbox.Api
 
             var statusCode = StatusCodes.Status200OK;
 
-            JObject result;
+            JObject result = null;
+
+            byte[] image = null;
 
             try
             {
-                result = await Execute(request);
+                CheckRequest(request);
 
-                if (result["error"] is JObject)
+                if (IsRoute(request, "GET", "/browser/screenshot"))
+                {
+                    image = await FindBrowser().ReadScreenshot(
+                        ReadNumber(request, "width"),
+                        ReadNumber(request, "height"),
+                        request.Query["full"] == "true",
+                        request.Query["selector"]);
+                }
+                else
+                {
+                    result = await Execute(request);
+                }
+
+                if (result?["error"] is JObject)
                 {
                     statusCode = StatusCodes.Status500InternalServerError;
                 }
@@ -120,6 +151,15 @@ namespace FractalPlatform.Sandbox.Api
             Console.WriteLine($"{request.Method} {request.Path}{request.QueryString} {statusCode}");
 
             context.Response.StatusCode = statusCode;
+
+            if (image != null)
+            {
+                context.Response.ContentType = "image/png";
+
+                await context.Response.Body.WriteAsync(image);
+
+                return;
+            }
 
             context.Response.ContentType = $"{JSON_TYPE}; charset=utf-8";
 
@@ -157,7 +197,7 @@ namespace FractalPlatform.Sandbox.Api
                    request.Path.Value.TrimEnd('/').Equals(path.TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
         }
 
-        private async Task<JObject> Execute(HttpRequest request)
+        private static void CheckRequest(HttpRequest request)
         {
             //service has no authorization, so a page of another site opened in a browser must not reach it
             if (request.Host.Host is not ("127.0.0.1" or "localhost"))
@@ -170,6 +210,12 @@ namespace FractalPlatform.Sandbox.Api
                 throw new ApiException($"POST needs the header 'Content-Type: {JSON_TYPE}'.");
             }
 
+        }
+
+        private BrowserApi FindBrowser() => _browser ?? throw new ApiException("There is no browser. Start Sandbox with --InterfaceType=Web --Api=true.");
+
+        private async Task<JObject> Execute(HttpRequest request)
+        {
             string session = request.Query["session"];
 
             string form = request.Query["form"];
@@ -253,16 +299,55 @@ namespace FractalPlatform.Sandbox.Api
 
             if (IsRoute(request, "POST", "/start"))
             {
-                return _sessions.Start(await ReadBody<StartRequest>(request));
+                var startRequest = await ReadBody<StartRequest>(request);
+
+                return _browser != null ?
+                        await _browser.Start(startRequest) :
+                        _sessions.Start(startRequest);
             }
 
             if (IsRoute(request, "POST", "/event"))
             {
                 var eventRequest = await ReadBody<EventRequest>(request);
 
-                return _sessions.Execute(
-                    eventRequest.Session,
-                    x => x.Raise(eventRequest));
+                return _browser != null ?
+                        await _browser.Raise(eventRequest) :
+                        _sessions.Execute(
+                            eventRequest.Session,
+                            x => x.Raise(eventRequest));
+            }
+
+            if (IsRoute(request, "GET", "/browser/layout"))
+            {
+                return await FindBrowser().ReadLayout(
+                    ReadNumber(request, "width"),
+                    ReadNumber(request, "height"),
+                    request.Query["texts"] == "true");
+            }
+
+            if (IsRoute(request, "GET", "/browser/errors"))
+            {
+                return await FindBrowser().ReadErrors();
+            }
+
+            if (IsRoute(request, "GET", "/browser/profile"))
+            {
+                return await FindBrowser().ReadProfile();
+            }
+
+            if (IsRoute(request, "POST", "/browser/click"))
+            {
+                return await FindBrowser().Click(await ReadBody<ClickRequest>(request));
+            }
+
+            if (IsRoute(request, "POST", "/browser/type"))
+            {
+                return await FindBrowser().Type(await ReadBody<TypeRequest>(request));
+            }
+
+            if (IsRoute(request, "POST", "/browser/size"))
+            {
+                return await FindBrowser().SetSize(await ReadBody<SizeRequest>(request));
             }
 
             if (IsRoute(request, "POST", "/stop"))

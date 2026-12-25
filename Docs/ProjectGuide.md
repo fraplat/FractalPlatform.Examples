@@ -614,7 +614,7 @@ A change is not visible: the web server registers assemblies at start, restart i
 ## Running
 
 - **Sandbox** (Windows): set `AppName` in `FractalPlatform.Sandbox/appsettings.json`, build the solution, start the project.
-  `InterfaceType` chooses what it shows: `Win` - WinForms controls, `Web` - the same html pages as the web server, in a WebView2 window and on `http://127.0.0.1:8123`, `None` - no interface: forms stay in memory as `DOMForm`, a REST service on `http://127.0.0.1:8123` shows them as JSON and raises their events, also for several user sessions at once. It is the way for an agent to run and test an application, see [Sandbox.md](Sandbox.md). `Web` needs a `Bin` with html rendering (`BaseRenderForm`, `RenderLayout`).
+  `InterfaceType` chooses what it shows: `Win` - WinForms controls, `Web` - the same html pages as the web server, in a WebView2 window and on `http://127.0.0.1:8123`, `None` - no interface: forms stay in memory as `DOMForm`, a REST service on `http://127.0.0.1:8123` shows them as JSON and raises their events, also for several user sessions at once. It is the way for an agent to run and test an application, see [Sandbox.md](Sandbox.md). `Web` with `--Api=true` lets an agent control the browser: screenshots, clicks, problems of a layout and time. `Web` needs a `Bin` with html rendering (`BaseRenderForm`, `RenderLayout`).
 - **Deployment** uploads to a server. With `AppNames: null` it uploads every application of the listed assemblies.
 - **Timers** are started by Sandbox. In the web server the call is commented out (`TimedHostedService.cs`, checked in December 2026), so a scheduled job does not run there.
 

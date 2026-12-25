@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.FileProviders;
+using Newtonsoft.Json.Linq;
 using System;
 using System.IO;
 using System.Threading.Tasks;
@@ -13,19 +14,16 @@ namespace FractalPlatform.Sandbox.Web
     /// </summary>
     public sealed class WebServer : IDisposable
     {
-        private readonly WebSessionManager _sessionManager;
+        private volatile WebSessionManager _sessionManager;
 
         private readonly WebApplication _webApp;
 
         public string UrlAddress { get; }
 
         public WebServer(
-            WebSessionManager sessionManager,
             string appName,
             string filesPath)
         {
-            _sessionManager = sessionManager;
-
             _webApp = LocalHost.Create(out var urlAddress);
 
             UrlAddress = urlAddress;
@@ -38,6 +36,24 @@ namespace FractalPlatform.Sandbox.Web
         }
 
         public void Start() => _webApp.StartAsync().GetAwaiter().GetResult();
+
+        /// <summary>
+        /// Next requests are handled by this session. It has to be called before the first request.
+        /// </summary>
+        public void SetSession(WebSessionManager sessionManager) => _sessionManager = sessionManager;
+
+        public void ResetStatistics() => _sessionManager.ResetStatistics();
+
+        public JObject ReadStatistics()
+        {
+            var (totalMs, renderMs) = _sessionManager.ReadStatistics();
+
+            return new JObject
+            {
+                ["ms"] = Math.Round(totalMs, 1),
+                ["renderMs"] = Math.Round(renderMs, 1)
+            };
+        }
 
         public void Dispose() => ((IDisposable)_webApp).Dispose();
 

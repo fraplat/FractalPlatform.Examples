@@ -223,6 +223,17 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 - **Workaround:** none.
 - **Wish:** check only rows which exist, and do not save a document when Validation refuses it.
 
+### 020. A script error on every scroll of a page with an own layout
+
+- **Status:** new
+- **Severity:** minor
+- **Seen in:** Booking, 2026-12-25
+- **Evidence:** reproduced in the browser of Sandbox
+- **What happens:** Open the first page of Booking and scroll it. The console shows `TypeError: Cannot set properties of null (setting 'value')` for each scroll event. The page works, but real errors are lost among these ones.
+- **Where:** `window.onscroll` in `wwwroot/js/script.js`: `document.getElementById('Scroll').value`. The field `Scroll` is on the standard page, an own layout does not have to contain it.
+- **Workaround:** `<input type="hidden" id="Scroll" name="Scroll">` in the layout *(not run)*.
+- **Wish:** check that the field exists.
+
 ## Wishes
 
 ### 013. The real error of loading a database is hidden

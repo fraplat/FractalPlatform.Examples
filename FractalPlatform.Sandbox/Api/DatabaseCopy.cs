@@ -13,6 +13,11 @@ namespace FractalPlatform.Sandbox.Api
 
         private readonly string _rootPath = Path.Combine(_basePath, Environment.ProcessId.ToString());
 
+        /// <summary>
+        /// Folder of the browser, it is removed together with the database.
+        /// </summary>
+        public string BrowserFolder => Path.Combine(_rootPath, "browser");
+
         private readonly string _workingFolder;
 
         private readonly string _dbName;

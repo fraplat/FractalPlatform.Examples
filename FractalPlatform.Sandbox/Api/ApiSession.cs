@@ -231,6 +231,43 @@ namespace FractalPlatform.Sandbox.Api
             }
         }
 
+        /// <summary>
+        /// Requests of a browser come in other threads, so nothing is locked and events of a timer can get to this profile.
+        /// </summary>
+        public void StartProfile() => Profile.Start(_session.UserSession.Application.Name);
+
+        /// <returns>Summary of events</returns>
+        public JToken StopProfile(
+            string actionName,
+            double time)
+        {
+            _profile = Profile.Stop(
+                _session.UserSession.Application.Name,
+                actionName,
+                time);
+
+            return GetProfile(null, false)["summary"];
+        }
+
+        /// <summary>
+        /// The active form as the last page shows it, without a refresh.
+        /// </summary>
+        public JObject GetActiveForm() => CreateResult(
+            _session.UserSession.HasForms ? _session.UserSession.ActiveForm : null,
+            null);
+
+        public string GetActiveFormUrl()
+        {
+            var userSession = _session.UserSession;
+
+            return userSession.HasForms ?
+                    WebResult.Redirect(
+                        userSession.Application.Name,
+                        userSession.ActiveForm.Name,
+                        ("ns", "0")).RedirectUrl :
+                    "/?ns=1";
+        }
+
         public JObject GetProfile(
             string eventName,
             bool isCallsIncluded)

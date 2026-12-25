@@ -48,6 +48,37 @@ namespace FractalPlatform.Sandbox.Api
         public List<EventFile> Files { get; set; } = new List<EventFile>();
     }
 
+    /// <summary>
+    /// An element of the page: a CSS selector or its text.
+    /// </summary>
+    public abstract class TargetRequest
+    {
+        public string Selector { get; set; }
+
+        public string Text { get; set; }
+    }
+
+    public class ClickRequest : TargetRequest
+    {
+        public string Button { get; set; }
+
+        public int Count { get; set; } = 1;
+    }
+
+    public class TypeRequest : TargetRequest
+    {
+        public string Value { get; set; }
+
+        public string Key { get; set; }
+    }
+
+    public class SizeRequest
+    {
+        public int? Width { get; set; }
+
+        public int? Height { get; set; }
+    }
+
     public class EventFile
     {
         public string Control { get; set; }

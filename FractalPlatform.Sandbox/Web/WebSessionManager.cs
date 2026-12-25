@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 
 namespace FractalPlatform.Sandbox.Web
@@ -30,9 +31,20 @@ namespace FractalPlatform.Sandbox.Web
 
         private readonly UserSession _userSession;
 
-        public WebSessionManager(UserSession userSession)
+        private readonly Action<Exception> _onError;
+
+        private double _totalMs;
+
+        private double _renderMs;
+
+        /// <param name="onError">Called for each error of the application, can be null</param>
+        public WebSessionManager(
+            UserSession userSession,
+            Action<Exception> onError = null)
         {
             _userSession = userSession;
+
+            _onError = onError;
         }
 
         public bool NeedReloadForm
@@ -174,40 +186,77 @@ namespace FractalPlatform.Sandbox.Web
             //browser sends requests in parallel, but a session has only one stack of forms
             lock (_userSession.Application.Instance)
             {
+                var stopwatch = Stopwatch.StartNew();
+
                 _userSession.SetUserContext(tag, LOCAL_IP, false, null);
 
                 try
                 {
-                    return action();
+                    return ExecuteWithErrors(action);
                 }
-                catch (Exception ex)
+                finally
                 {
-                    LogError(ex);
-
-                    if (!HandleError(ex))
-                    {
-                        return WebResult.Html(WebPage.RenderError(ex));
-                    }
+                    _totalMs += stopwatch.Elapsed.TotalMilliseconds;
                 }
+            }
+        }
 
-                //application handled the error, show the form which it left
-                try
+        private WebResult ExecuteWithErrors(Func<WebResult> action)
+        {
+            try
+            {
+                return action();
+            }
+            catch (Exception ex)
+            {
+                LogError(ex);
+
+                _onError?.Invoke(ex);
+
+                if (!HandleError(ex))
                 {
-                    if (!_userSession.HasForms)
-                    {
-                        return RedirectToStart();
-                    }
-
-                    _userSession.RefreshForm();
-
-                    return RenderActiveForm();
-                }
-                catch (Exception ex)
-                {
-                    LogError(ex);
-
                     return WebResult.Html(WebPage.RenderError(ex));
                 }
+            }
+
+            //application handled the error, show the form which it left
+            try
+            {
+                if (!_userSession.HasForms)
+                {
+                    return RedirectToStart();
+                }
+
+                _userSession.RefreshForm();
+
+                return RenderActiveForm();
+            }
+            catch (Exception ex)
+            {
+                LogError(ex);
+
+                _onError?.Invoke(ex);
+
+                return WebResult.Html(WebPage.RenderError(ex));
+            }
+        }
+
+        public void ResetStatistics()
+        {
+            lock (_userSession.Application.Instance)
+            {
+                _totalMs = 0;
+
+                _renderMs = 0;
+            }
+        }
+
+        /// <returns>Time of all requests since the reset and the part of it which was spent for html</returns>
+        public (double TotalMs, double RenderMs) ReadStatistics()
+        {
+            lock (_userSession.Application.Instance)
+            {
+                return (_totalMs, _renderMs);
             }
         }
 
@@ -253,9 +302,18 @@ namespace FractalPlatform.Sandbox.Web
         {
             _userSession.ActiveRenderForm.Scroll = _userSession.Scroll;
 
-            return WebResult.Html(_userSession.ActiveForm.HasLayout ?
-                                    _userSession.ActiveRenderForm.Render() :
-                                    WebPage.Render(_userSession));
+            var stopwatch = Stopwatch.StartNew();
+
+            try
+            {
+                return WebResult.Html(_userSession.ActiveForm.HasLayout ?
+                                        _userSession.ActiveRenderForm.Render() :
+                                        WebPage.Render(_userSession));
+            }
+            finally
+            {
+                _renderMs += stopwatch.Elapsed.TotalMilliseconds;
+            }
         }
 
         private WebResult RedirectToStart()

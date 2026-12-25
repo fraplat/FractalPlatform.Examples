@@ -188,7 +188,9 @@ namespace FractalPlatform.Sandbox
 
             var app = userSession.Application;
 
-            using var server = new WebServer(new WebSessionManager(userSession), app.Name, filesPath);
+            using var server = new WebServer(app.Name, filesPath);
+
+            server.SetSession(new WebSessionManager(userSession));
 
             server.Start();
 
@@ -207,21 +209,102 @@ namespace FractalPlatform.Sandbox
             isRunning = false;
         }
 
-        static void RunNone(
+        /// <summary>
+        /// The same pages as RunWeb shows, but the browser is controlled by the API.
+        /// </summary>
+        static void RunWebApi(
             Type type,
             Options options,
             string workingFolder,
-            string dbName)
+            string dbName,
+            string filesPath)
         {
             using var databaseCopy = new DatabaseCopy(
                 workingFolder,
                 dbName);
 
-            using var stopEvent = new ManualResetEventSlim();
+            var isStopped = false;
 
+            using var webServer = new WebServer(type.Name.Replace("Application", ""), filesPath);
+
+            Browser browser = null;
+
+            var sessions = CreateSessions(
+                type,
+                databaseCopy,
+                dbName,
+                () => isStopped,
+                x => webServer.SetSession(new WebSessionManager(
+                    x,
+                    browser.AddApplicationError)));
+
+            WebForm window = null;
+
+            ApiServer apiServer = null;
+
+            BrowserApi browserApi = null;
+
+            Application.EnableVisualStyles();
+
+            window = new WebForm(
+                AppName,
+                webServer.UrlAddress,
+                !options.ShowWindow,
+                databaseCopy.BrowserFolder,
+                async core =>
+                {
+                    await browser.Init(core);
+
+                    await browserApi.Start(new StartRequest { Tag = options.UrlTag });
+
+                    apiServer.Start();
+
+                    WriteApiAddress(apiServer);
+                });
+
+            browser = new Browser(window);
+
+            browserApi = new BrowserApi(
+                sessions,
+                webServer,
+                browser);
+
+            apiServer = new ApiServer(
+                sessions,
+                browserApi,
+                () => window.BeginInvoke(window.Close));
+
+            Console.CancelKeyPress += (sender, e) =>
+            {
+                e.Cancel = true; //temporary folders have to be removed
+
+                window.BeginInvoke(window.Close);
+            };
+
+            webServer.Start();
+
+            using (apiServer)
+            {
+                Application.Run(window);
+            }
+
+            isStopped = true;
+
+            browser.WaitExit();
+        }
+
+        static void WriteApiAddress(ApiServer server) => Console.WriteLine($"API of {AppName} application is ready on {server.UrlAddress}, GET / shows help. Press Ctrl+C to stop.");
+
+        static ApiSessions CreateSessions(
+            Type type,
+            DatabaseCopy databaseCopy,
+            string dbName,
+            Func<bool> isStopped,
+            Action<UserSession> onCreated)
+        {
             FractalPlatformInstance activeInstance = null;
 
-            var sessions = new ApiSessions((request, instance) =>
+            return new ApiSessions((request, instance) =>
             {
                 var userSession = CreateSession(
                     type,
@@ -245,14 +328,37 @@ namespace FractalPlatform.Sandbox
 
                     RunTimers(
                         app,
-                        () => !stopEvent.IsSet && activeInstance == newInstance);
+                        () => !isStopped() && activeInstance == newInstance);
                 }
+
+                onCreated?.Invoke(userSession);
 
                 return userSession;
             });
+        }
+
+        static void RunNone(
+            Type type,
+            Options options,
+            string workingFolder,
+            string dbName)
+        {
+            using var databaseCopy = new DatabaseCopy(
+                workingFolder,
+                dbName);
+
+            using var stopEvent = new ManualResetEventSlim();
+
+            var sessions = CreateSessions(
+                type,
+                databaseCopy,
+                dbName,
+                () => stopEvent.IsSet,
+                null);
 
             using var server = new ApiServer(
                 sessions,
+                null,
                 stopEvent.Set);
 
             Console.CancelKeyPress += (sender, e) =>
@@ -269,7 +375,7 @@ namespace FractalPlatform.Sandbox
             Console.WriteLine(result.SelectToken("form.name") is { } formName ?
                                 $"Active form is '{formName}'." :
                                 "Application doesn't have opened forms.");
-            Console.WriteLine($"API of {AppName} application is ready on {server.UrlAddress}, GET / shows help. Press Ctrl+C to stop.");
+            WriteApiAddress(server);
 
             stopEvent.Wait();
         }
@@ -294,8 +400,14 @@ namespace FractalPlatform.Sandbox
                     case "--UrlTag":
                         options.UrlTag = parts[1];
                         break;
+                    case "--Api":
+                        options.Api = bool.Parse(parts[1]);
+                        break;
+                    case "--ShowWindow":
+                        options.ShowWindow = bool.Parse(parts[1]);
+                        break;
                     default:
-                        throw new ArgumentException($"Unknown argument '{arg}'. Use --AppName=, --InterfaceType= or --UrlTag=.");
+                        throw new ArgumentException($"Unknown argument '{arg}'. Use --AppName=, --InterfaceType=, --UrlTag=, --Api=true or --ShowWindow=true.");
                 }
             }
         }
@@ -392,7 +504,16 @@ namespace FractalPlatform.Sandbox
 
                     Console.WriteLine($"Init {AppName} application ...");
 
-                    if (isWeb)
+                    if (isWeb && options.Api)
+                    {
+                        RunWebApi(
+                            type,
+                            options,
+                            workingFolder,
+                            existingDbName,
+                            filesPath);
+                    }
+                    else if (isWeb)
                     {
                         RunWeb(
                             type,
