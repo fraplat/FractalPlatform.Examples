@@ -4,6 +4,10 @@ This guide was written from the source code of the platform and from building fi
 
 Short rules and a checklist are in [AGENTS.md](../AGENTS.md). Suspected bugs of the platform are collected in [PlatformIssues.md](PlatformIssues.md).
 
+> Issues 001, 002, 003, 004, 007, 008, 009, 016, 017 and 018 are fixed in the source code of the platform, but `Bin/` has the version without these fixes. Keep the workarounds from this guide until `Bin/` is updated.
+>
+> To work with both versions, set `'ControlType':'Raw'` for a grid column or a control which shows html made by the application (see `IsOverdue` in `TaskTracker`), and write `user:Bob`, not `Bob`, for a user in `Allow` of Security. `user:` works only in the new version. Pass an object as a parameter of a query, not JSON in a string: `Update("{'History':[Add,@Item]}", item)`. The new version inserts a string as a text.
+
 - [How an application works](#how-an-application-works)
 - [Files of a project](#files-of-a-project)
 - [Data and queries](#data-and-queries)

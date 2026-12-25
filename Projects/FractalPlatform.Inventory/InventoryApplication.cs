@@ -79,7 +79,7 @@ namespace FractalPlatform.Inventory
 
             return new { File = $"<a download='stock-{GetNowDate():yyyy-MM-dd}.csv' href='data:text/csv;base64,{file}'>Download the stock report</a>" }
                 .ToCollection("Report")
-                .SetUIDimension("{'Style':'Save:false','File':{'ControlType':'Label'}}")
+                .SetUIDimension("{'Style':'Save:false','File':{'ControlType':'Raw'}}")
                 .OpenForm();
         }
 

@@ -39,7 +39,7 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 
 ### 001. A filter of one user changes data for other users
 
-- **Status:** new
+- **Status:** fixed, 2026-12-25, `0f7e0a53`
 - **Severity:** critical
 - **Seen in:** InvoiceManager, 2026-12-25, `1483a4ff`
 - **Evidence:** reproduced
@@ -47,21 +47,23 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 - **Where:** `FractalPlatform.Database/Dimensions/Filter/FilterDimension.cs`, `SetFilter`: the filter is kept in the field `_filterState` and is also written to `Storage` of the dimension. Suspected: the dimension is shared by all sessions.
 - **Workaround:** formulas read the stored document with `DocsWhere("Invoices", info.DocID)`.
 - **Wish:** keep the filter in the session or in the form, and do not apply it to `info.Collection` in formulas.
+- **Fix:** every collection has its own copy of the filter and of the page, and the filter is not written to the shared storage. Formulas of the same user still see the filtered `info.Collection`.
 
 ### 002. `NeedReloadData` shows the result of another query
 
-- **Status:** new
+- **Status:** fixed, 2026-12-25, `0f7e0a53`
 - **Severity:** critical
 - **Seen in:** Helpdesk, 2026-12-25, `1483a4ff`
 - **Evidence:** reproduced
 - **What happens:** After a change of a ticket the list behind the form is refreshed with `NeedReloadData`. Instead of tickets it shows the collection `Users` with passwords, which was read by the last query of the session.
-- **Where:** `DOMForm.ReloadData` calls `Collection.ReloadData` (`FractalPlatform.Database/Engine/Collection.cs`), which runs the saved `_reloadDataFunc`. Suspected: this function uses the state of the last query, not of the query which opened the form.
+- **Where:** `DOMForm.ReloadData` calls `Collection.ReloadData` (`FractalPlatform.Database/Engine/Collection.cs`), which runs the saved `_reloadDataFunc`. `WantQueryExtensions.OpenForm` replaced it with a function which took the last query of the session.
 - **Workaround:** close the forms and open the list again.
 - **Wish:** keep a copy of the query and its parameters for every form.
+- **Fix:** `OpenForm` keeps the copy of the query which opened the form. Before, it was replaced with the last query of the session.
 
 ### 003. Standard forms print values without escaping
 
-- **Status:** new
+- **Status:** fixed, 2026-12-25, `0f7e0a53`
 - **Severity:** critical
 - **Seen in:** Helpdesk, InvoiceManager, 2026-12-25, `1483a4ff`
 - **Evidence:** reproduced for `"` in an edit box, source code for the other controls
@@ -69,10 +71,11 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 - **Where:** `FractalPlatform.Client/App/BaseRenderForm.cs`: `value="` and `<option value='` are followed by the value as is.
 - **Workaround:** Validation formulas reject `<`, `"` and `'`, so users can not enter ordinary texts.
 - **Wish:** encode html in every control and in `@X.Value`, with a separate way to print trusted html.
+- **Fix:** all standard controls, grids, tooltips and attributes in layouts encode values. Labels and message boxes keep only simple tags like `<br>` and `<b>`. A column or a control with html of the application needs `'ControlType':'Raw'`. **Decision of the owner, 2026-12-25:** `@X.Value` in own layouts keeps printing html, because applications pass html through it. Use the new `@X.EncodedValue` for texts of users.
 
 ### 004. Query parameters are replaced inside of other values
 
-- **Status:** new
+- **Status:** fixed, 2026-12-25, `0f7e0a53`
 - **Severity:** critical
 - **Seen in:** Booking, 2026-12-25, `1483a4ff`
 - **Evidence:** reproduced for names of parameters, source code for values
@@ -80,6 +83,7 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 - **Where:** `FractalPlatform.Database/Engine/QueryHelper.cs`, `UserParamsFormat`: `text.Replace(parameters[i], ...)` for every parameter in turn.
 - **Workaround:** no name starts with another one, free text is the last parameter.
 - **Wish:** replace all parameters in one pass of the regular expression, by their positions.
+- **Fix:** all parameters are replaced in one pass, `@UserName` and `@Now` inside of a text are not replaced. Quotes in names of users and a backslash at the end of a value work too.
 
 ### 005. Formulas of a new document get the first stored one
 
@@ -105,29 +109,31 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 
 ### 007. A query object gives another document after the next query
 
-- **Status:** new
+- **Status:** fixed, 2026-12-25, `0f7e0a53`
 - **Severity:** critical
 - **Seen in:** Booking, 2026-12-25, `1483a4ff`
 - **Evidence:** reproduced
 - **What happens:** `var booking = DocsWhere(...)`, then `booking.GetFirstID()`, another query, and `booking.GetFirstID()` again. The second call gave the ID of another booking, and a client saw a visit of another person.
-- **Where:** not found. Suspected: the same state as in issue 002.
+- **Where:** `FractalPlatform.Client/Transport/BaseTransportClient.cs`: all queries of a session shared one list of conditions.
 - **Workaround:** take the ID once, before other queries.
 - **Wish:** a query object keeps its own conditions.
+- **Fix:** every query object has its own conditions and its own collection.
 
 ### 008. An update of an attribute without `Read` breaks the collection
 
-- **Status:** new
+- **Status:** fixed, 2026-12-25, `0f7e0a53`
 - **Severity:** critical
 - **Seen in:** test application, December 2026
 - **Evidence:** reproduced
 - **What happens:** A user can write an attribute but not read it. `Update` of it from C# adds a duplicate, and every next write to the collection fails with `ER-1195` for all users until a restart.
-- **Where:** the check is in `FractalPlatform.Database/Storages/Storage.cs`. The place which adds the duplicate was not found.
+- **Where:** the check is in `FractalPlatform.Database/Storages/Storage.cs`. `UpdPartDoc` did not see the existing key, because Security hides it, and inserted it again.
 - **Workaround:** deny `Read` and `Write` together.
 - **Wish:** look for the existing key without the Security dimension, or reject the update.
+- **Fix:** the storage finds the hidden key and updates it. The same check showed one more error: a rejected write changed the index, so a search found a value which was not saved. It is fixed too.
 
 ### 009. A name of a user works as a role
 
-- **Status:** new
+- **Status:** fixed, 2026-12-25, `0f7e0a53`
 - **Severity:** critical
 - **Seen in:** test application, December 2026
 - **Evidence:** source code only
@@ -135,6 +141,7 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 - **Where:** `FractalPlatform.Database/Engine/User.cs`, `HasRole` compares the argument with `Name` first. `SecurityDimension` uses it.
 - **Workaround:** forbid names of roles, `System` and `Guest` in the registration.
 - **Wish:** separate users and roles in Security, for example `user:Maria`.
+- **Fix:** `HasRole` checks roles only, `System` and `Guest` can not be used to sign in or register. **Incompatible:** `Allow: ["Bob"]` with a name of a user does not work any more, write `user:Bob`. `Disallow` still accepts names.
 
 ### 010. A failed save leaves a part of a new document
 
@@ -168,6 +175,42 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 - **Where:** suspected: `WantQueryExtensions.ExtendDimension` puts values into the text, then `Collection.ExtendDimension` parses parameters of the result again.
 - **Workaround:** keep formulas in dimension files.
 - **Wish:** parse parameters once.
+
+### 016. A text in braces is inserted into a query as JSON
+
+- **Status:** fixed, 2026-12-25, `0f7e0a53`
+- **Severity:** critical
+- **Seen in:** test of the platform, 2026-12-25, `1483a4ff`
+- **Evidence:** reproduced
+- **What happens:** `AddDoc("Cars", "{'Model':@Model}", "{'Inner':'1'}")` saves an object with the attribute `Inner` instead of a text. A user who types `{...}` in a field can add attributes to a document or change a condition of a query.
+- **Where:** `FractalPlatform.Database/Engine/QueryHelper.cs`, `IsJson` and `GetParameterValue`.
+- **Workaround:** reject a text which starts with `{` in a Validation formula.
+- **Wish:** insert strings only as strings, with a separate type for JSON.
+- **Fix:** a string is always inserted as a string, with its braces and quotes. The same for a text inside of an object: before, an apostrophe in a property could close the string and add attributes. **Incompatible:** JSON in a string is not inserted as JSON any more, pass an object or `new RawJson(json)`. Four places of the platform and `UTube` did it, they are changed. **Not changed:** forms of the web client still reject a text like `{...}` with `ER-1046`, and `\n` typed as two characters in a parameter becomes a new line.
+
+### 017. `Distinct` does nothing
+
+- **Status:** fixed, 2026-12-25, `0f7e0a53`
+- **Severity:** major
+- **Seen in:** test of the platform, 2026-12-25, `1483a4ff`
+- **Evidence:** reproduced
+- **What happens:** `DocsOf("Cars").Distinct().Values("{'Color':$}")` returns `Red,Red,Red`.
+- **Where:** `FractalPlatform.Client/Query.cs`, `Distinct` calls `MethodType.Sum`.
+- **Workaround:** `Distinct()` of LINQ after `Values`.
+- **Wish:** call `MethodType.Distinct`.
+- **Fix:** `Distinct` removes repeated results of `Select`, `Values` and similar methods and keeps the order. Before, the call went to `Sum`, and the engine only sorted results. `Count`, `Sum` and `ToStorage` do not use it, `Take` and `Skip` are applied before it.
+
+### 018. A deleted document keeps attributes which the user can not read
+
+- **Status:** fixed, 2026-12-25, `0f7e0a53`
+- **Severity:** major
+- **Seen in:** test of the platform, 2026-12-25, `1483a4ff`
+- **Evidence:** reproduced
+- **What happens:** A user without `Read` on `Hidden` deletes a document with `DelDoc`. The attribute `Hidden` stays, and `Count` still counts the document.
+- **Where:** `FractalPlatform.Database/Storages/Storage.cs`, `DelDoc` scanned the document with the rights of the user.
+- **Workaround:** delete as a user who can read all attributes.
+- **Wish:** delete the whole document or reject it.
+- **Fix:** the whole document is deleted, with attributes which the user can not read. If the user has no right to write at least one attribute, nothing is deleted and there is no error, as for a denied `Update`. Permissions are checked once before the deletion, so formulas do not see a half of the document.
 
 ## Wishes
 

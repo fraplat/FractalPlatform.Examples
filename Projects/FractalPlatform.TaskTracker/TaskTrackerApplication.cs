@@ -23,7 +23,7 @@ namespace FractalPlatform.TaskTracker
                                 true) // adds DocID to the rows
                 .SetUIDimension(@"{'Style':'Save:false;Cancel:false',
                                    'NewTask':{'ControlType':'Button'},
-                                   'Tasks':[{'Style':'Type:Link;Hide:Number,DocID;Add:false;Del:false'}]}")
+                                   'Tasks':[{'Style':'Type:Link;Hide:Number,DocID;Add:false;Del:false','IsOverdue':{'ControlType':'Raw'}}]}")
                 .OpenForm();
         }
 

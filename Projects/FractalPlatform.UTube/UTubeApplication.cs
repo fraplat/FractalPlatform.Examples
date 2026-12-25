@@ -12,6 +12,17 @@ namespace FractalPlatform.UTube
 {
     public class UTubeApplication : DashboardApplication
     {
+        private class HistoryInfo
+        {
+            public string Name { get; set; }
+
+            public string Description { get; set; }
+
+            public string UID { get; set; }
+
+            public string OnDate { get; set; }
+        }
+
         private void Dashboard(string filter = "")
         {
             const int topVideos = 8;
@@ -88,11 +99,11 @@ namespace FractalPlatform.UTube
                 if (!DocsWhere("Users", "{'Name':@UserName,'History':[Any,{'UID':@UID}]}", uid)
                      .Exists())
                 {
-                    var storage = DocsWhere("Channels", "{'Videos':[{'UID':@UID}]}", uid)
-                                  .ToStorage("{'Videos':[!{'Name':$,'Description':$,'UID':$,'OnDate':$}]}");
+                    var historyItem = DocsWhere("Channels", "{'Videos':[{'UID':@UID}]}", uid)
+                                      .SelectOne<HistoryInfo>("{'Videos':[!{'Name':$,'Description':$,'UID':$,'OnDate':$}]}");
 
                     DocsWhere("Users", "{'Name':@UserName}")
-                    .Update("{'History':[Add,@Video]}", storage.ToJson(Context, storage.GetFirstDocID(Context)));
+                    .Update("{'History':[Add,@Video]}", historyItem);
                 }
             }
 
