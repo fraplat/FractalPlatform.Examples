@@ -1,57 +1,122 @@
 using FractalPlatform.Client.Sessions;
 using FractalPlatform.Client.UI.DOM;
+using FractalPlatform.Client.UI.DOM.Controls;
+using FractalPlatform.Database.Engine;
+using FractalPlatform.Sandbox.Web;
 using System;
 
 namespace FractalPlatform.Sandbox
 {
     /// <summary>
     /// Runs an application without user interface: its work ends on DOMForm, nothing is rendered.
-    /// Events are raised directly on controls of the active form:
-    /// <code>session.Execute(x => x.ActiveForm.FindControl(c => c.Key == "Login").OnClick());</code>
+    /// Events are raised by the same code which handles requests of a browser.
     /// </summary>
     public class HeadlessSession
     {
         private const string LOCAL_IP = "127.0.0.1";
 
-        private readonly UserSession _userSession;
+        private const string CAPTCHA = "1000"; //the same value as in AutoTesting of the platform
+
+        public UserSession UserSession { get; }
+
+        public WebSessionManager Manager { get; }
 
         public HeadlessSession(UserSession userSession)
         {
-            _userSession = userSession;
+            UserSession = userSession;
+
+            Manager = new WebSessionManager(userSession);
         }
 
-        public DOMForm Start() => Execute(x => x.Application.Start());
+        /// <summary>
+        /// Raises an event and refreshes the active form. Errors of the application are thrown to the caller.
+        /// </summary>
+        /// <param name="action">Returns true when a browser would be redirected: a list has to read data for a new page or filter</param>
+        public void Execute(Func<UserSession, bool> action)
+        {
+            lock (UserSession.Application.Instance) //timers work in another thread
+            {
+                SetUserContext();
+
+                var needRedirect = action(UserSession);
+
+                if (!UserSession.HasForms)
+                {
+                    return;
+                }
+
+                if (!UserSession.ActiveForm.HasValidationErrors) //refresh would lose the errors
+                {
+                    if (needRedirect && UserSession.Context.HasDimensionStates)
+                    {
+                        UserSession.SaveData();
+
+                        UserSession.ReloadData();
+                    }
+
+                    UserSession.NeedRefreshForm();
+                }
+
+                UserSession.RefreshForm();
+            }
+        }
 
         /// <summary>
-        /// Can be called from any thread. Errors of the application are thrown to the caller.
+        /// Reads a form without any change of the session.
         /// </summary>
-        /// <returns>Form which is active after the action, null when all forms are closed</returns>
-        public DOMForm Execute(Action<UserSession> action)
+        public T Read<T>(
+            DOMForm form,
+            Func<T> func)
         {
-            lock (_userSession.Application.Instance) //timers work in another thread
+            lock (UserSession.Application.Instance)
             {
-                //context belongs to a thread, so it is set before each action
-                _userSession.SetUserContext(
-                    null,
-                    LOCAL_IP,
-                    false,
-                    null);
+                SetUserContext();
 
-                action(_userSession);
+                var context = UserSession.Context;
 
-                if (!_userSession.HasForms)
+                var collIdentity = context.CollIdentity.Clone();
+
+                var rootStorage = context.RootDocumentStorage;
+
+                var rootDocID = context.RootDocumentID;
+
+                try
                 {
-                    return null;
-                }
+                    if (form != null)
+                    {
+                        var collectionID = form.Collection.CollectionID;
 
-                if (!_userSession.ActiveForm.HasValidationErrors) //refresh would lose the errors
+                        context.CollIdentity.CollectionID = collectionID != Constants.LOCAL_COLLECTION_ID ? collectionID : 0;
+
+                        SetCaptcha(form);
+                    }
+
+                    return func();
+                }
+                finally
                 {
-                    _userSession.NeedRefreshForm();
+                    context.SetCollIdentity(collIdentity);
+
+                    context.RootDocumentStorage = rootStorage;
+
+                    context.RootDocumentID = rootDocID;
                 }
+            }
+        }
 
-                _userSession.RefreshForm();
+        //context belongs to a thread, so it is set before each action
+        private void SetUserContext() => UserSession.SetUserContext(
+            null,
+            LOCAL_IP,
+            false,
+            null);
 
-                return _userSession.ActiveForm;
+        //value of captcha is made by rendering, which does not work here
+        private static void SetCaptcha(DOMForm form)
+        {
+            foreach (var control in form.FindControls(x => x is TextBoxDOMControl { IsCaptcha: true }))
+            {
+                ((TextBoxDOMControl)control).CaptchaValue = CAPTCHA;
             }
         }
     }

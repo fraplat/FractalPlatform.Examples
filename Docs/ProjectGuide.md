@@ -2,11 +2,11 @@
 
 This guide was written from the source code of the platform and from building five applications. Statements marked with *(not run)* come from reading the code only and were not checked in a running application.
 
-Short rules and a checklist are in [AGENTS.md](../AGENTS.md). Suspected bugs of the platform are collected in [PlatformIssues.md](PlatformIssues.md).
+Short rules and a checklist are in [AGENTS.md](../AGENTS.md). How to run and test an application without UI is in [Sandbox.md](Sandbox.md). Suspected bugs of the platform are collected in [PlatformIssues.md](PlatformIssues.md).
 
-> Issues 001, 002, 003, 004, 007, 008, 009, 016, 017 and 018 are fixed in the source code of the platform, but `Bin/` has the version without these fixes. Keep the workarounds from this guide until `Bin/` is updated.
+> Issues 001, 002, 003, 004, 007, 008, 009, 016, 017 and 018 are fixed in the platform, and `Bin/` has these fixes since 2026-12-25 (commit `0f7e0a53` of the platform). Workarounds in this guide were written for the version before them. They should still work, but they were not checked again one by one.
 >
-> To work with both versions, set `'ControlType':'Raw'` for a grid column or a control which shows html made by the application (see `IsOverdue` in `TaskTracker`), and write `user:Bob`, not `Bob`, for a user in `Allow` of Security. `user:` works only in the new version. Pass an object as a parameter of a query, not JSON in a string: `Update("{'History':[Add,@Item]}", item)`. The new version inserts a string as a text.
+> Because of these fixes set `'ControlType':'Raw'` for a grid column or a control which shows html made by the application (see `IsOverdue` in `TaskTracker`), and write `user:Bob`, not `Bob`, for a user in `Allow` of Security. Pass an object as a parameter of a query, not JSON in a string: `Update("{'History':[Add,@Item]}", item)`. A string is inserted as a text.
 
 - [How an application works](#how-an-application-works)
 - [Files of a project](#files-of-a-project)
@@ -614,7 +614,7 @@ A change is not visible: the web server registers assemblies at start, restart i
 ## Running
 
 - **Sandbox** (Windows): set `AppName` in `FractalPlatform.Sandbox/appsettings.json`, build the solution, start the project.
-  `InterfaceType` chooses what it shows: `Win` - WinForms controls, `Web` - the same html pages as the web server, in a WebView2 window and on `http://127.0.0.1:8123`, `None` - no interface: the application starts, its forms stay in memory as `DOMForm` and nothing is rendered, Ctrl+C stops it. Code of Sandbox can raise events of these forms with `HeadlessSession.Execute`. `Web` needs a `Bin` with html rendering (`BaseRenderForm`, `RenderLayout`).
+  `InterfaceType` chooses what it shows: `Win` - WinForms controls, `Web` - the same html pages as the web server, in a WebView2 window and on `http://127.0.0.1:8123`, `None` - no interface: forms stay in memory as `DOMForm`, a REST service on `http://127.0.0.1:8123` shows them as JSON and raises their events. It is the way for an agent to run and test an application, see [Sandbox.md](Sandbox.md). `Web` needs a `Bin` with html rendering (`BaseRenderForm`, `RenderLayout`).
 - **Deployment** uploads to a server. With `AppNames: null` it uploads every application of the listed assemblies.
 - **Timers** are started by Sandbox. In the web server the call is commented out (`TimedHostedService.cs`, checked in December 2026), so a scheduled job does not run there.
 

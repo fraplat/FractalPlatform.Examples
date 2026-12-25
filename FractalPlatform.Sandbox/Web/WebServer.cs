@@ -1,12 +1,9 @@
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.FileProviders;
 using System;
 using System.IO;
-using System.Net;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 
 namespace FractalPlatform.Sandbox.Web
@@ -16,10 +13,6 @@ namespace FractalPlatform.Sandbox.Web
     /// </summary>
     public sealed class WebServer : IDisposable
     {
-        private const int FIRST_PORT = 8123;
-
-        private const int MAX_ATTEMPTS = 100;
-
         private readonly WebSessionManager _sessionManager;
 
         private readonly WebApplication _webApp;
@@ -33,20 +26,9 @@ namespace FractalPlatform.Sandbox.Web
         {
             _sessionManager = sessionManager;
 
-            var port = FindPort();
+            _webApp = LocalHost.Create(out var urlAddress);
 
-            UrlAddress = $"http://127.0.0.1:{port}";
-
-            var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
-
-            builder.WebHost.UseKestrelCore().ConfigureKestrel(options =>
-            {
-                options.Listen(IPAddress.Loopback, port);
-
-                options.Limits.MaxRequestBodySize = null; //size of files is checked by WebSessionManager
-            });
-
-            _webApp = builder.Build();
+            UrlAddress = urlAddress;
 
             UseFiles(Path.Combine(AppContext.BaseDirectory, "Web", "wwwroot"), string.Empty);
 
@@ -70,27 +52,6 @@ namespace FractalPlatform.Sandbox.Web
                 ServeUnknownFileTypes = true,
                 OnPrepareResponse = x => x.Context.Response.Headers.CacheControl = "no-cache" //developer changes these files
             });
-        }
-
-        private static int FindPort()
-        {
-            for (int port = FIRST_PORT; port < FIRST_PORT + MAX_ATTEMPTS; port++)
-            {
-                try
-                {
-                    using var listener = new TcpListener(IPAddress.Loopback, port);
-
-                    listener.Start();
-
-                    return port;
-                }
-                catch (SocketException)
-                {
-                    //port is used, try the next one
-                }
-            }
-
-            throw new InvalidOperationException($"Ports {FIRST_PORT}-{FIRST_PORT + MAX_ATTEMPTS - 1} are not available.");
         }
 
         private async Task HandleRequest(HttpContext context)

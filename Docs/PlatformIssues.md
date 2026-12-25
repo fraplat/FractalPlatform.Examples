@@ -212,6 +212,17 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 - **Wish:** delete the whole document or reject it.
 - **Fix:** the whole document is deleted, with attributes which the user can not read. If the user has no right to write at least one attribute, nothing is deleted and there is no error, as for a denied `Update`. Permissions are checked once before the deletion, so formulas do not see a half of the document.
 
+### 019. A document with an added row is saved with a false error
+
+- **Status:** new
+- **Severity:** major
+- **Seen in:** InvoiceManager, 2026-12-25, `562f321a`
+- **Evidence:** reproduced through the API of Sandbox
+- **What happens:** Open the draft `INV-0003` with one row, add a row to `LineItems`, fill all its fields and save the row, then save the invoice. The answer is `ER-1170`, `LineItems\[2]\Description attribute(s) required`, but the invoice has only the rows 0 and 1. The document is saved with the new row and the form is closed, so the user sees an error for a successful save. Without a new row the save has no error.
+- **Where:** not found. The error is thrown by `Context.TryRaiseError` from `UserSession.RefreshForm`. Suspected: the save checks a row which is next after the last one.
+- **Workaround:** none.
+- **Wish:** check only rows which exist, and do not save a document when Validation refuses it.
+
 ## Wishes
 
 ### 013. The real error of loading a database is hidden

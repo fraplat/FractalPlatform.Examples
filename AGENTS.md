@@ -2,6 +2,7 @@
 
 Rules for AI agents that create or change applications in this repository.
 Recipes, examples and a table of errors are in [Docs/ProjectGuide.md](Docs/ProjectGuide.md). Read it before you create a new application.
+How to run an application and test it through the REST API is in [Docs/Sandbox.md](Docs/Sandbox.md).
 
 ## Where things are
 
@@ -10,7 +11,7 @@ Recipes, examples and a table of errors are in [Docs/ProjectGuide.md](Docs/Proje
 | `Projects/FractalPlatform.<App>/` | One application per project. New applications go here |
 | `FractalPlatform.Examples/Applications/` | Small examples, all in one assembly |
 | `Bin/` | Compiled platform. Read only |
-| `FractalPlatform.Sandbox/` | Runs one application locally, as WinForms, web pages or without interface (`InterfaceType` in `appsettings.json`) |
+| `FractalPlatform.Sandbox/` | Runs one application locally, as WinForms, web pages or without interface, with a REST API for tests (`InterfaceType` in `appsettings.json`) |
 | `FractalPlatform.Deployment/` | Uploads applications to a server. Never start it unless the user asks |
 
 The source code of the platform is in another repository, `FractalPlatform`. When it is checked out next to this one, its reference documents are in `../FractalPlatform/src/FractalPlatform.Client.WebApp/Applications/Vibe/Docs/2. Spec/`:
@@ -29,7 +30,7 @@ Do not change the platform when the task is an application.
 8. Write `README.md`: screens, roles, how to run, what is not done.
 9. Report what was checked and what was not. Name new entries in the list of platform issues (rule 15). A successful build does not check the database, layouts and dimensions: they are loaded only when the application starts.
 
-Run and debug the application only when the user wants it at this stage.
+Run and debug the application only when the user wants it at this stage. Use Sandbox in `None` mode for it, see [Docs/Sandbox.md](Docs/Sandbox.md).
 
 ## Hard rules
 

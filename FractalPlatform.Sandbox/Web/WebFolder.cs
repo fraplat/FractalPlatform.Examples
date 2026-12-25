@@ -64,7 +64,7 @@ namespace FractalPlatform.Sandbox.Web
             }
         }
 
-        private static bool IsRunning(int processId)
+        public static bool IsRunning(int processId)
         {
             try
             {

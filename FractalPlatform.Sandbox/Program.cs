@@ -10,6 +10,7 @@ using FractalPlatform.Client.Sessions;
 using FractalPlatform.Common.Enums;
 using FractalPlatform.Database.Dimensions.Timer;
 using FractalPlatform.Database.Engine;
+using FractalPlatform.Sandbox.Api;
 using FractalPlatform.Sandbox.Web;
 using Newtonsoft.Json;
 
@@ -146,47 +147,45 @@ namespace FractalPlatform.Sandbox
             }
         }
 
-        //Web and None keep forms in UserSession, they differ only in what is done with these forms
-        static void RunSession(
+        static UserSession CreateSession(
             Type type,
-            Options options,
             string workingFolder,
+            FractalPlatformInstance instance,
             string dbName,
-            string layoutsPath,
-            string filesPath,
-            Action<UserSession, string> run)
+            string urlTag)
         {
             var app = (BaseApplication)Activator.CreateInstance(type);
 
-            using var webFolder = new WebFolder(app.Name, layoutsPath, filesPath);
-
-            Context.WebRootPath = webFolder.WebRootPath;
-            Context.InstanceName = "sandbox";
-            Context.InstancePath = string.Empty;
-            Context.InstanceUrl = string.Empty;
-
             var userSession = new UserSession { Application = app };
-
-            Console.WriteLine($"Init {AppName} application ...");
 
             app.Init(userSession.SessionID,
                      userSession.WindowID,
                      workingFolder,
-                     null,
+                     instance,
                      null,
                      userSession,
                      new ServiceBus(),
                      dbName);
 
-            app.Context.UrlTag = options.UrlTag;
+            app.Context.UrlTag = urlTag;
 
-            run(userSession, filesPath);
+            return userSession;
         }
 
         static void RunWeb(
-            UserSession userSession,
+            Type type,
+            Options options,
+            string workingFolder,
+            string dbName,
             string filesPath)
         {
+            var userSession = CreateSession(
+                type,
+                workingFolder,
+                null,
+                dbName,
+                options.UrlTag);
+
             var app = userSession.Application;
 
             using var server = new WebServer(new WebSessionManager(userSession), app.Name, filesPath);
@@ -209,37 +208,96 @@ namespace FractalPlatform.Sandbox
         }
 
         static void RunNone(
-            UserSession userSession,
-            string filesPath)
+            Type type,
+            Options options,
+            string workingFolder,
+            string dbName)
         {
-            Console.WriteLine($"Start {AppName} application without interface ...");
-
-            var domForm = new HeadlessSession(userSession).Start();
-
-            Console.WriteLine(domForm != null ?
-                                $"Active form is '{domForm.Name}'." :
-                                "Application doesn't have opened forms.");
-
-            var isRunning = true;
-
-            RunTimers(
-                userSession.Application,
-                () => isRunning);
+            using var databaseCopy = new DatabaseCopy(
+                workingFolder,
+                dbName);
 
             using var stopEvent = new ManualResetEventSlim();
 
+            FractalPlatformInstance activeInstance = null;
+
+            var session = new ApiSession((request, instance) =>
+            {
+                var userSession = CreateSession(
+                    type,
+                    instance == null ? databaseCopy.Create() : null,
+                    instance,
+                    dbName,
+                    request.Tag);
+
+                var app = userSession.Application;
+
+                if (request.Now != null)
+                {
+                    app.InternalContext.IsAutoTesting = true; //the platform overrides the date only in this mode
+
+                    app.InternalContext.OverrideNowDate = request.Now;
+                }
+
+                if (instance == null) //timers of the previous database are stopped
+                {
+                    var newInstance = activeInstance = app.Instance;
+
+                    RunTimers(
+                        app,
+                        () => !stopEvent.IsSet && activeInstance == newInstance);
+                }
+
+                return userSession;
+            });
+
+            using var server = new ApiServer(
+                session,
+                stopEvent.Set);
+
             Console.CancelKeyPress += (sender, e) =>
             {
-                e.Cancel = true; //temporary folder has to be removed
+                e.Cancel = true; //temporary folders have to be removed
 
                 stopEvent.Set();
             };
 
-            Console.WriteLine("Press Ctrl+C to stop.");
+            var result = session.Start(new StartRequest { Tag = options.UrlTag });
+
+            server.Start();
+
+            Console.WriteLine(result.SelectToken("form.name") is { } formName ?
+                                $"Active form is '{formName}'." :
+                                "Application doesn't have opened forms.");
+            Console.WriteLine($"API of {AppName} application is ready on {server.UrlAddress}, GET / shows help. Press Ctrl+C to stop.");
 
             stopEvent.Wait();
+        }
 
-            isRunning = false;
+        //for example --AppName=TaskTracker --InterfaceType=None, then appsettings.json is not changed
+        static void ReadArguments(
+            string[] args,
+            Options options)
+        {
+            foreach (var arg in args)
+            {
+                var parts = arg.Split('=', 2);
+
+                switch (parts.Length == 2 ? parts[0] : null)
+                {
+                    case "--AppName":
+                        options.AppName = parts[1];
+                        break;
+                    case "--InterfaceType":
+                        options.InterfaceType = Enum.Parse<InterfaceType>(parts[1], true);
+                        break;
+                    case "--UrlTag":
+                        options.UrlTag = parts[1];
+                        break;
+                    default:
+                        throw new ArgumentException($"Unknown argument '{arg}'. Use --AppName=, --InterfaceType= or --UrlTag=.");
+                }
+            }
         }
 
         [STAThread]
@@ -253,6 +311,10 @@ namespace FractalPlatform.Sandbox
                 var appSettings = File.ReadAllText("appsettings.json");
 
                 var options = JsonConvert.DeserializeObject<Options>(appSettings);
+
+                ReadArguments(
+                    args,
+                    options);
 
                 Program.BaseUrl = options.BaseUrl;
 
@@ -319,13 +381,34 @@ namespace FractalPlatform.Sandbox
                         filesPath = $@"{filesPath}\{AppName}";
                     }
 
-                    RunSession(type,
-                               options,
-                               workingFolder,
-                               Directory.Exists(dbPath) ? dbName : null,
-                               layoutsPath,
-                               filesPath,
-                               isWeb ? RunWeb : RunNone);
+                    using var webFolder = new WebFolder(type.Name.Replace("Application", ""), layoutsPath, filesPath);
+
+                    Context.WebRootPath = webFolder.WebRootPath;
+                    Context.InstanceName = "sandbox";
+                    Context.InstancePath = string.Empty;
+                    Context.InstanceUrl = string.Empty;
+
+                    var existingDbName = Directory.Exists(dbPath) ? dbName : null;
+
+                    Console.WriteLine($"Init {AppName} application ...");
+
+                    if (isWeb)
+                    {
+                        RunWeb(
+                            type,
+                            options,
+                            workingFolder,
+                            existingDbName,
+                            filesPath);
+                    }
+                    else
+                    {
+                        RunNone(
+                            type,
+                            options,
+                            workingFolder,
+                            existingDbName);
+                    }
 
                     Console.WriteLine("Application closed.");
                     Console.ResetColor();
@@ -385,6 +468,8 @@ namespace FractalPlatform.Sandbox
             {
                 Console.ForegroundColor = ConsoleColor.Red;
                 Console.WriteLine($"Error: {ex.Message}");
+
+                Environment.ExitCode = 1;
             }
 
             Console.ResetColor();

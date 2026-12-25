@@ -1,0 +1,292 @@
+# How to run and test an application in Sandbox
+
+Sandbox with `InterfaceType` `None` runs one application without UI and gives a REST service to control it. An agent reads the active form as JSON, raises an event and checks the form which is returned.
+
+The API was checked with TaskTracker, Booking, Helpdesk, InvoiceManager and several small examples. Statements marked with *(not run)* come from reading the code only.
+
+How to write an application is in [ProjectGuide.md](ProjectGuide.md), short rules are in [AGENTS.md](../AGENTS.md).
+
+- [Quick start](#quick-start)
+- [How it works](#how-it-works)
+- [Endpoints](#endpoints)
+- [Answer with a form](#answer-with-a-form)
+- [Events](#events)
+- [Post data](#post-data)
+- [Reading data](#reading-data)
+- [Recipes](#recipes)
+- [What to check](#what-to-check)
+- [Errors and their causes](#errors-and-their-causes)
+- [What None mode does not check](#what-none-mode-does-not-check)
+
+## Quick start
+
+1. The dll of the application has to be in `Assemblies` of `FractalPlatform.Sandbox/appsettings.json`.
+2. Build the application. Sandbox does not build it, it loads `bin/Debug/net11.0/FractalPlatform.<App>.dll`.
+3. Start Sandbox **in the background**: the process works until `POST /stop` or Ctrl+C.
+
+```bash
+dotnet build Projects/FractalPlatform.TaskTracker
+dotnet run --project FractalPlatform.Sandbox -- --AppName=TaskTracker --InterfaceType=None
+```
+
+Arguments replace values of `appsettings.json` for this run only, so do not edit that file for a test: `--AppName=`, `--InterfaceType=`, `--UrlTag=` (the part of the address after `?tag=`).
+
+Wait for this line, the address is in it. The port is the first free one from 8123, so do not hardcode it. Several Sandboxes can work at the same time, each has its own port and its own copy of the database:
+
+```
+API of TaskTracker application is ready on http://127.0.0.1:8123, GET / shows help. Press Ctrl+C to stop.
+```
+
+If the process ends instead, the reason is in the output after `Error:`.
+
+```bash
+U=http://127.0.0.1:8123
+post() { curl -s -H "Content-Type: application/json" -d "$2" "$U$1"; }
+
+curl -s $U/form
+post /event '{"event":"click","control":"NewTask"}'
+post /event '{"event":"save","values":{"Title":"First task","Priority":"High"}}'
+post /stop '{}'
+```
+
+In PowerShell:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8123/event -Method Post -ContentType application/json -Body '{"event":"click","control":"NewTask"}' | ConvertTo-Json -Depth 20
+```
+
+After a change of code, documents or dimensions: `POST /stop`, build, start again.
+
+## How it works
+
+- `DOMForm` is a form with controls in memory. WinForms and html pages are drawn from it. In `None` mode nothing is drawn, the API works with `DOMForm` directly.
+- Events go through the same code as clicks in a browser. Validation, Security, Enum, Computed and `OnEventDimension` work as in the real interface.
+- Forms are a stack. An event is raised on the active form, the top one. `save` and `cancel` close it, the form below becomes active.
+- There is one user session. `POST /start` opens a new one: new instance of the application, user is `Guest`.
+- **The database is a temporary copy**, documents of the project are never changed. It is deleted when Sandbox stops.
+- **Files are not copied.** An uploaded file is written to the `Files` folder of the project. Delete it after the test.
+- **External services are real.** `REST` calls of the application, for example a payment or an SMS, are sent. Leave their keys empty in `Config`.
+- There is no authorization, so the service listens on `127.0.0.1` only.
+
+## Endpoints
+
+| Request | What it does |
+|---------|--------------|
+| `GET /` | Short help as JSON |
+| `POST /start` | Opens the application as a new guest. All fields are optional: `tag` - the part after `?tag=`, `now` - date for `GetNowDate()`, `resetDatabase` - `true` takes a fresh copy of the database, otherwise data of the previous steps stay |
+| `GET /form` | The active form. `?form=Name` - another opened form, `?hidden=true` - also controls which the user can not see |
+| `POST /event` | Raises an event, returns the form which is active after it |
+| `GET /document` | JSON documents of the collection which is the source of the form. `?form=Name` |
+| `GET /dimensions` | All dimensions of this collection. `?form=Name`, `?type=Validation` returns one |
+| `GET /context` | User, roles, URL tag, date, opened forms |
+| `POST /stop` | Stops the process |
+
+`POST` needs the header `Content-Type: application/json`. The body can be `{}`.
+
+| Status | Meaning | What to do |
+|--------|---------|------------|
+| 200, `ok: true` | Done | Check the form |
+| 200, `ok: false` | The user made a mistake: see `validationErrors`. The form stays opened | Correct the values. It is the expected result of a negative test |
+| 400 | The request is wrong, nothing was executed | Read `error.message`, it lists the right names |
+| 500 | The application or the platform threw an error: see `error` | Read the console output of Sandbox for the full text |
+
+A 500 is not always a bug: a write to a read only control also answers this way. `isHandledByApplication` is `true` when `OnError` of the application handled the error.
+
+## Answer with a form
+
+`/start`, `/form` and `/event` return the same structure (shortened):
+
+```json
+{
+  "ok": true,
+  "user": "Guest",
+  "openForms": [ "TaskTracker", "Tasks" ],
+  "form": {
+    "name": "Tasks",
+    "docID": 1,
+    "isList": false,
+    "events": [ { "event": "save", "text": "Save" }, { "event": "cancel", "text": "Cancel" } ],
+    "controls": [
+      { "name": "title", "key": "Title", "type": "TextBox", "value": "", "events": [ "change" ] },
+      { "name": "priority", "key": "Priority", "type": "ComboBox", "value": "Medium", "items": [ "Low", "Medium", "High" ], "events": [ "change" ] }
+    ]
+  }
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `openForms` | The stack of forms, the last one is active |
+| `form` | `null` when the application closed all forms |
+| `form.events` | Events of the form which are available now, `text` is the caption of the button |
+| `form.isList` | The form shows a list of documents: one grid `Documents`, `docID` is in its rows |
+| `form.parentPath` | The form shows a part of the document, for example one row: `LineItems\[1]` |
+| `form.layout` | Html file which draws this form in a browser |
+| `form.page`, `form.totalPages` | A step of Wizard (from 1) or a page of a list (from 0). `totalPages` can be `null` for a list |
+| `controls[].name` | Unique name on the form |
+| `controls[].key` | Name of the attribute in the document |
+| `controls[].readOnly` | The user can not change the value |
+| `controls[].items` | Allowed values of a ComboBox |
+| `controls[].rows` | Rows of a grid with `index` from 0. `menu` of a row has its actions |
+| `controls[].parts` | Parts of a component such as RadioButton, each has its own `name` |
+| `controls[].captcha` | The answer for a captcha, always `1000` in this mode |
+| `controls[].error` | Validation error of this control |
+
+A message box is a form too: its name is `MessageBox`, the text is in the control `message`. `save` is the button OK or Yes, `cancel` is No.
+
+## Events
+
+Body of `POST /event`: `event` and fields of this event. `control` is a `name` or a `key` from the form, letter case is ignored.
+
+Events of the form. Raise one only when it is in `form.events`, `language` and `theme` always work:
+
+| Event | Fields | What it does |
+|-------|--------|--------------|
+| `save` | `values`, `files` | Writes values and saves the form |
+| `update` | `values`, `files` | The button Update *(success not run)* |
+| `refresh` | | The button Refresh *(success not run)* |
+| `cancel` | | Closes the form |
+| `nextPage`, `prevPage` | `values` | Next or previous step of Wizard, page of a list |
+| `page` | `value` | Page of a list by its number, the first is 0 |
+| `filter` | `value` | Searches in a list, an empty string removes the filter |
+| `language`, `theme` | `value` | `EN`, `Dark` |
+
+Events of a control:
+
+| Event | Fields | What it does |
+|-------|--------|--------------|
+| `click` | `control`, `values` | Click on a button, a link or, on a form with a layout, on any attribute. Calls `OnEventDimension` |
+| `click` on a grid | `control`, `index`, `column` | Click on a cell of a row |
+| `change` | `control`, `values` | The user changed the control: values are written and the form is recalculated. The document is not saved |
+| `menu` | `control`, `action`, `index` for a grid | An item of the context menu, `action` is in `menu` |
+| `open` | `control`, `index` | Opens a row of a grid or an item of a component |
+| `addRow` | `control` | Adds a row and opens its form |
+| `deleteRow` | `control`, `index` | Deletes a row |
+| `sort` | `control`, `column` | Sorts a grid. Indexes of rows are different after it |
+
+`form` in the body raises the event on a form which is not active. Forms above it are closed first, like in a browser when the user goes back to an old page. If two opened forms have the same name, the top one is taken.
+
+## Post data
+
+`values` is an object: name of a control and its value. Names which are not on the form are refused with 400, so a mistake in a name is not lost.
+
+- A checkbox is `true` or `false`, a number is a number, a date is a string `2026-01-31`.
+- Send only what the user changes. Other controls keep their values.
+- On a form with a layout, cells of a grid can be sent by full names: `"lines_0__count": 5` *(not run)*. On a form without a layout open the row and change it there.
+- A part of a component is sent by its name from `parts`. An event is raised on the part, not on the component:
+
+```json
+{"event":"change","control":"example_control_option2","values":{"example_control_option1":false,"example_control_option2":true}}
+```
+
+A file goes to a control of the type `UploadFile`:
+
+```json
+{"event":"save","values":{"Title":"Cat"},"files":[{"control":"Photo","name":"cat.png","contentType":"image/png","base64":"iVBORw0KGgo="}]}
+```
+
+## Reading data
+
+`/form` shows what the user sees. Other requests show where it comes from. They do not change anything.
+
+**`/document`** returns the document which the form shows, with attributes hidden from the user:
+
+```json
+{ "form": "Bookings", "collection": "Bookings", "documents": [ { "docID": 3, "document": { "Status": "Paid", "DepositPaid": true, "Deposit": 10 } } ] }
+```
+
+It is the collection of the form in memory. For a page built with `ToCollection` it is the page object, not a stored document. After `change` it has values which are not saved yet. To check that data are really saved, open the document again.
+
+**`/dimensions`** returns settings which are active for the form, together with those added from C# by `ExtendUIDimension` and similar methods:
+
+```json
+{ "form": "Tickets", "collection": "Tickets", "dimensions": { "Security": { "Status": { "Formula": "CanMoveStatus" } } } }
+```
+
+Use it when a control is hidden, read only or refuses a value and it is not clear why.
+
+**`/context`** returns the user with roles, language and theme, `urlTag`, `now`, opened forms and other values of `Context`. Some of them are printed on forms, for example the name of the user.
+
+## Recipes
+
+### Sign in
+
+The first form is `Login` or a dashboard with the button `Login`. Names and passwords of demo users are in `Database/Users/Document`.
+
+```json
+{"event":"save","values":{"Name":"Olga","Password":"demo-olga"}}
+```
+
+Check `user` in the answer and `roles` in `/context`. To change the user call `POST /start` with `{}`: data stay, the user is a guest again.
+
+### Open and change a document
+
+```json
+{"event":"click","control":"Tickets"}
+{"event":"filter","value":"Cannot sign in"}
+{"event":"open","control":"Documents","index":0}
+{"event":"save","values":{"Status":"Resolved"}}
+```
+
+Take `index` from the last answer: a filter, a sort or another page changes it. An application can open the document at once when the list has only one, so look at `isList` before `open`.
+
+### Wizard
+
+```json
+{"event":"nextPage","values":{"Service":"Haircut","Barber":"Marco"}}
+{"event":"nextPage","values":{"Date":"2027-01-07"}}
+{"event":"save","values":{"Name":"Test","Phone":"+380501112233"}}
+```
+
+Only controls of the current step are on the form. `save` appears in `events` on the last step.
+
+### Date
+
+```json
+{"now":"2030-01-01T10:00:00","resetDatabase":true}
+```
+
+`POST /start` with `now` changes `GetNowDate()` of the application, `DateTime.Now` in its code is not changed. It uses the auto testing mode of the platform, where auto login after a registration works in another way. Do not send `now` in a test of registration.
+
+### Page by a link
+
+`POST /start` with `{"tag":"Confirm-abc"}` opens the application as `?tag=Confirm-abc` does.
+
+## What to check
+
+Start each scenario with `{"resetDatabase":true}`, then scenarios do not depend on each other.
+
+- [ ] Every button of every form opens what it should, no answer has the status 500.
+- [ ] A new document is saved and is in the list after it.
+- [ ] Every Validation refuses a wrong value: `ok` is `false`, the text of the error is clear.
+- [ ] Text with `<` and `"` is refused.
+- [ ] Every role: what is on the form and what is not. An event on a hidden or read only control is refused.
+- [ ] A user can not open a document of another user.
+- [ ] Every status has only allowed next statuses in `items`.
+- [ ] Calculated values are right after `save`.
+- [ ] Yes and No of every confirmation.
+- [ ] Pages by a link: right tag, wrong tag, no tag.
+
+In the report name the scenarios which were run, their results and what was not checked.
+
+## Errors and their causes
+
+| Message | Cause |
+|---------|-------|
+| `'X' application is not found in assemblies` | The dll is not in `Assemblies` or `AppName` is wrong |
+| `X dimension was obfuscated. It is not allowed to run in the sandbox` | `Bin/` was built without this dimension. It was so for `StateMachine` and `Timer` before 2026-12-25. It is not an error of the application: do not delete the dimension, ask the user to update `Bin/` |
+| `Control 'X' is not found on the form 'Y'` | Another form is active: compare `openForms`. Or the control is hidden by Security or by `Visible` |
+| `ER-1024 'x' control is read only` | Security, `ReadOnly` in UI, or a calculated value |
+| `Save button is not visible` and similar | The event is not in `form.events` |
+| `ER-1004 X event action not found` | `OnEventDimension` does not have a case for this attribute. In a browser it is an error only if the html has a link for it |
+| `EnumError: Cannot update ''x'' value` | The value is not in `items` |
+| `Application does not have opened forms` | The application closed its last form or `OnStart` failed. `POST /start` returns the error |
+| `POST needs the header 'Content-Type: application/json'` | `curl -d` sends another type without `-H` |
+| Changes of code are not visible | The application was not built, or Sandbox was not started again |
+
+## What None mode does not check
+
+- **Html.** Files of `Layouts/` are not rendered, so an error in `@Name.Value`, a broken page and styles are not visible. Start `--InterfaceType=Web` for them and look at `http://127.0.0.1:8123`.
+- **Which attributes are links in a layout.** The API lets you click any attribute of a form with a layout, even if the html has no link for it.
+- **Several users at the same time.** There is one session.
+- **Deployment.** Forbidden text in `.cs` files (rule 5 of `AGENTS.md`) is checked by the server only.

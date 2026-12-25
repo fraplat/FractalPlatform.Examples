@@ -117,16 +117,10 @@ namespace FractalPlatform.Sandbox.Web
 
                 _userSession.ParseScroll(formData.GetValueOrDefault("Scroll"));
 
-                var overrideFileNames = UploadFiles(formData, formCollection.Files);
-
-                var needRedirect = false;
-
-                if (!DoFormActions(btn, formData, overrideFileNames, ref needRedirect) &&
-                    !DoControlActions(btn, formData, overrideFileNames) &&
-                    !DoGridAndComponentActions(btn, formData))
-                {
-                    throw new BaseException(1059);
-                }
+                var needRedirect = DoAction(
+                    btn,
+                    formData,
+                    formCollection.Files);
 
                 if (!_userSession.HasForms) //the last form is closed
                 {
@@ -151,6 +145,26 @@ namespace FractalPlatform.Sandbox.Web
 
                 return RenderActiveForm();
             });
+        }
+
+        /// <returns>true when the browser has to be redirected to the active form</returns>
+        public bool DoAction(
+            string btn,
+            Dictionary<string, string> formData,
+            IFormFileCollection files)
+        {
+            var overrideFileNames = UploadFiles(formData, files);
+
+            var needRedirect = false;
+
+            if (!DoFormActions(btn, formData, overrideFileNames, ref needRedirect) &&
+                !DoControlActions(btn, formData, overrideFileNames) &&
+                !DoGridAndComponentActions(btn, formData))
+            {
+                throw new BaseException(1059);
+            }
+
+            return needRedirect;
         }
 
         private WebResult Execute(
@@ -197,7 +211,7 @@ namespace FractalPlatform.Sandbox.Web
             }
         }
 
-        private bool HandleError(Exception ex)
+        public bool HandleError(Exception ex)
         {
             var code = (ex as BaseException)?.Code ?? 0;
 
@@ -218,7 +232,7 @@ namespace FractalPlatform.Sandbox.Web
             return _userSession.Application.OnErrorWithDebug(info);
         }
 
-        private static void LogError(Exception ex)
+        public static void LogError(Exception ex)
         {
             Console.ForegroundColor = ConsoleColor.Red;
             Console.WriteLine($"Error: {ex}");
@@ -315,7 +329,7 @@ namespace FractalPlatform.Sandbox.Web
             return true;
         }
 
-        private void Click(
+        public void Click(
             string click,
             int? index)
         {
@@ -359,7 +373,7 @@ namespace FractalPlatform.Sandbox.Web
             }
         }
 
-        private void MovePage(int page)
+        public void MovePage(int page)
         {
             var currentPage = (int?)_userSession.ActiveForm.GetCurrentPage();
 
