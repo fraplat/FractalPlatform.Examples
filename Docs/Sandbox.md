@@ -34,6 +34,7 @@ How to write an application is in [ProjectGuide.md](ProjectGuide.md), short rule
 | Standard forms, without a file in `Layouts/` | `None`. The platform draws them, there is nothing of the application to check in `Web` |
 | Several users at once | `None`, `Web` has one session |
 | Slow events and queries | `None`, `/profile` |
+| Why the code works in a wrong way, what an external service answered | `None`, `/logs` |
 | Own layouts: html, styles, a phone | `Web` |
 | Links and scripts of a layout | `Web`. `None` clicks an attribute even if the html has no link for it |
 | Time of rendering and loading of a page | `Web`, `/browser/profile` |
@@ -158,10 +159,11 @@ What to do after a change of code, data or layouts is in [Strategy](#what-to-do-
 | `GET /database` | Stored data: all collections. `?collection=Tickets` returns saved documents of one collection, `&docID=1` one document, `&skip=100&take=100` a part of a big collection |
 | `GET /sessions` | All user sessions with their stacks of forms. `?session=olga` returns one, `?documents=false` is a short answer without documents |
 | `GET /profile` | Events of the application which were called by the last `POST` of the session: order, time, parameters, results. `?event=OnComputedDimension` returns one event, `?calls=true` adds calls of methods |
+| `GET /logs` | Messages of `Log(...)`, requests and answers of `REST`, validation errors, for all actions since the start. `?after=12`, `?text=REST`, `?session=olga`, `?take=100`, `?full=true` |
 | `GET /context` | User, roles, URL tag, date, opened forms |
 | `POST /stop` | Stops the process |
 
-To work with another session add `"session":"olga"` to the body of `POST /event`, and `?session=olga` to `/form`, `/document`, `/dimensions`, `/database`, `/profile` and `/context`. Without it the session `main` is used.
+To work with another session add `"session":"olga"` to the body of `POST /event`, and `?session=olga` to `/form`, `/document`, `/dimensions`, `/database`, `/profile` and `/context`. Without it the session `main` is used, only `/logs` returns messages of all sessions.
 
 `POST` needs the header `Content-Type: application/json`. The body can be `{}`.
 
@@ -360,6 +362,33 @@ Use it when a control is hidden, read only or refuses a value and it is not clea
 - The first action after the start of the process is slower, code is compiled then. Repeat the action before comparing times.
 - Every `POST` which was executed replaces the profile. Requests with the status 400 and `GET` requests do not change it. Events of timers are not in it.
 - Parameters contain values of forms, passwords of demo users too.
+
+**`/logs`** returns messages which were written since the start of the process, the same as the tab Logs of FractalStudio:
+
+```json
+{
+  "total": 2, "last": 5,
+  "logs": [
+    { "number": 4, "time": "2026-12-25T20:48:17", "session": "ivan", "action": "save", "message": "ValidationError: 'Name' attribute is required." },
+    { "number": 5, "time": "2026-12-25T20:48:18", "session": "main", "action": "click Tickets", "message": "click Tickets by Olga" }
+  ]
+}
+```
+
+The application writes them in C#. `Log` returns `true`, so it can be a part of an expression:
+
+```csharp
+Log("Status {0} => {1}", oldStatus, newStatus);
+```
+
+The platform adds requests and answers of `REST`, Sandbox adds validation errors. Errors of the application are not here, they are in the answer of the action and in the console of Sandbox.
+
+- Run the whole scenario first, then read all messages by one request: `action` shows which step wrote each of them. To read only new ones pass `last` of the previous answer: `/logs?after=5`.
+- `session` and `action` are `null` for messages between actions: timers and pages which were opened not by the API. `time` is the end of the action, not of the message.
+- A message is cut to 500 characters, `?full=true` returns all of it. `?text=` finds a part of a message. `total` is the number of found messages, without `take` the last 100 of them are returned. 1000 last messages are kept.
+- `/start` and `resetDatabase` do not clear them.
+- Addresses and answers of `REST` can contain keys and personal data. Do not copy them to a report.
+- `Log` needs a build. To see values without a change of code look at `/profile?calls=true` first. Delete temporary `Log` calls after debugging.
 
 **`/context`** returns the user with roles, language and theme, `urlTag`, `now`, opened forms and other values of `Context`. Some of them are printed on forms, for example the name of the user.
 

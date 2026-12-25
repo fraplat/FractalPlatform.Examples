@@ -34,15 +34,20 @@ namespace FractalPlatform.Sandbox.Api
 
         private readonly HeadlessSession _session;
 
+        private readonly ApplicationLogs _logs;
+
         private Profile _profile;
 
         public DateTime CreatedOn => _session.UserSession.OnCreatedDate;
 
         public ApiSession(
             string name,
-            UserSession userSession)
+            UserSession userSession,
+            ApplicationLogs logs)
         {
             _name = name;
+
+            _logs = logs;
 
             _session = new HeadlessSession(userSession);
         }
@@ -216,16 +221,20 @@ namespace FractalPlatform.Sandbox.Api
 
             lock (app.Instance) //events of a timer must not get to this profile
             {
-                Profile.Start(app.Name);
+                StartProfile();
 
                 var stopwatch = Stopwatch.StartNew();
 
                 var result = Execute(action);
 
+                var time = stopwatch.Elapsed.TotalMilliseconds;
+
+                CollectLogs(actionName);
+
                 _profile = Profile.Stop(
                     app.Name,
                     actionName,
-                    stopwatch.Elapsed.TotalMilliseconds);
+                    time);
 
                 return result;
             }
@@ -234,13 +243,26 @@ namespace FractalPlatform.Sandbox.Api
         /// <summary>
         /// Requests of a browser come in other threads, so nothing is locked and events of a timer can get to this profile.
         /// </summary>
-        public void StartProfile() => Profile.Start(_session.UserSession.Application.Name);
+        public void StartProfile()
+        {
+            CollectLogs(null); //the start of a profile clears them
+
+            Profile.Start(_session.UserSession.Application.Name);
+        }
+
+        /// <param name="actionName">Null when messages were written between actions</param>
+        public void CollectLogs(string actionName) => _logs.Collect(
+            _session.UserSession.Application.Name,
+            actionName != null ? _name : null,
+            actionName);
 
         /// <returns>Summary of events</returns>
         public JToken StopProfile(
             string actionName,
             double time)
         {
+            CollectLogs(actionName);
+
             _profile = Profile.Stop(
                 _session.UserSession.Application.Name,
                 actionName,

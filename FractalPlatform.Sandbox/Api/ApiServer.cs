@@ -29,6 +29,7 @@ namespace FractalPlatform.Sandbox.Api
                 "GET /database": "stored data: collections with the number of documents. ?collection=Users - its documents as they are saved, for any user. &docID=1 - one document, &skip=100&take=100 - a part of a big collection, 100 documents by default",
                 "GET /sessions": "all user sessions: user, roles and the stack of opened forms with documents of their collections. ?session=olga - one session, ?documents=false - without documents",
                 "GET /profile": "events of the application (OnEventDimension, OnComputedDimension, OnOpenForm...) which were called by the last POST /start or POST /event: order, time, parameters, results. ?event=OnComputedDimension - one event, ?calls=true - also calls of methods like DocsWhere with results",
+                "GET /logs": "messages which the application wrote by Log(...), requests and answers of REST, validation errors, for all actions since the start. ?after=12 - only new ones, the number is last of the previous answer, ?text=REST - with this text, ?session=olga, ?take=100, ?full=true - long messages are not cut",
                 "GET /context": "user, roles, url tag, date and opened forms",
                 "POST /stop": "stop the process"
               },
@@ -289,6 +290,16 @@ namespace FractalPlatform.Sandbox.Api
                     x => x.GetProfile(
                         request.Query["event"],
                         request.Query["calls"] == "true"));
+            }
+
+            if (IsRoute(request, "GET", "/logs"))
+            {
+                return _sessions.ReadLogs(
+                    session,
+                    ReadNumber(request, "after"),
+                    request.Query["text"],
+                    ReadNumber(request, "take"),
+                    request.Query["full"] == "true");
             }
 
             if (IsRoute(request, "GET", "/sessions"))

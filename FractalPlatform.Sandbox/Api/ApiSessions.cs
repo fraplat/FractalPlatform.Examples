@@ -20,6 +20,8 @@ namespace FractalPlatform.Sandbox.Api
 
         private readonly Func<StartRequest, FractalPlatformInstance, UserSession> _createSession;
 
+        private readonly ApplicationLogs _logs = new ApplicationLogs();
+
         private FractalPlatformInstance _instance;
 
         /// <param name="createSession">Creates an application on the given database, null is a request for a fresh copy</param>
@@ -67,7 +69,8 @@ namespace FractalPlatform.Sandbox.Api
 
             var session = new ApiSession(
                 name,
-                userSession);
+                userSession,
+                _logs);
 
             _sessions[name] = session;
 
@@ -100,6 +103,27 @@ namespace FractalPlatform.Sandbox.Api
                     ["sessions"] = new JArray(sessions.OrderBy(x => x.CreatedOn)
                                                       .Select(x => x.ReadState(isDocumentsIncluded)))
                 };
+            }
+        }
+
+        /// <param name="name">Null returns messages of all sessions and messages without a session</param>
+        public JObject ReadLogs(
+            string name,
+            int? after,
+            string text,
+            int? take,
+            bool isFull)
+        {
+            lock (_lock)
+            {
+                _sessions.Values.First().CollectLogs(null); //all sessions write to one place
+
+                return _logs.Read(
+                    name,
+                    after,
+                    text,
+                    take,
+                    isFull);
             }
         }
 
