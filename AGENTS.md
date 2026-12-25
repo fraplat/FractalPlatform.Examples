@@ -10,7 +10,7 @@ Recipes, examples and a table of errors are in [Docs/ProjectGuide.md](Docs/Proje
 | `Projects/FractalPlatform.<App>/` | One application per project. New applications go here |
 | `FractalPlatform.Examples/Applications/` | Small examples, all in one assembly |
 | `Bin/` | Compiled platform. Read only |
-| `FractalPlatform.Sandbox/` | Runs one application locally, as WinForms or web pages (`InterfaceType` in `appsettings.json`) |
+| `FractalPlatform.Sandbox/` | Runs one application locally, as WinForms, web pages or without interface (`InterfaceType` in `appsettings.json`) |
 | `FractalPlatform.Deployment/` | Uploads applications to a server. Never start it unless the user asks |
 
 The source code of the platform is in another repository, `FractalPlatform`. When it is checked out next to this one, its reference documents are in `../FractalPlatform/src/FractalPlatform.Client.WebApp/Applications/Vibe/Docs/2. Spec/`:

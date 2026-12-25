@@ -146,16 +146,16 @@ namespace FractalPlatform.Sandbox
             }
         }
 
-        static void RunWeb(
+        //Web and None keep forms in UserSession, they differ only in what is done with these forms
+        static void RunSession(
             Type type,
             Options options,
             string workingFolder,
             string dbName,
             string layoutsPath,
-            string filesPath)
+            string filesPath,
+            Action<UserSession, string> run)
         {
-            CheckRenderSupport();
-
             var app = (BaseApplication)Activator.CreateInstance(type);
 
             using var webFolder = new WebFolder(app.Name, layoutsPath, filesPath);
@@ -180,6 +180,15 @@ namespace FractalPlatform.Sandbox
 
             app.Context.UrlTag = options.UrlTag;
 
+            run(userSession, filesPath);
+        }
+
+        static void RunWeb(
+            UserSession userSession,
+            string filesPath)
+        {
+            var app = userSession.Application;
+
             using var server = new WebServer(new WebSessionManager(userSession), app.Name, filesPath);
 
             server.Start();
@@ -195,6 +204,40 @@ namespace FractalPlatform.Sandbox
             Application.EnableVisualStyles();
 
             Application.Run(new WebForm(AppName, server.UrlAddress));
+
+            isRunning = false;
+        }
+
+        static void RunNone(
+            UserSession userSession,
+            string filesPath)
+        {
+            Console.WriteLine($"Start {AppName} application without interface ...");
+
+            var domForm = new HeadlessSession(userSession).Start();
+
+            Console.WriteLine(domForm != null ?
+                                $"Active form is '{domForm.Name}'." :
+                                "Application doesn't have opened forms.");
+
+            var isRunning = true;
+
+            RunTimers(
+                userSession.Application,
+                () => isRunning);
+
+            using var stopEvent = new ManualResetEventSlim();
+
+            Console.CancelKeyPress += (sender, e) =>
+            {
+                e.Cancel = true; //temporary folder has to be removed
+
+                stopEvent.Set();
+            };
+
+            Console.WriteLine("Press Ctrl+C to stop.");
+
+            stopEvent.Wait();
 
             isRunning = false;
         }
@@ -258,8 +301,15 @@ namespace FractalPlatform.Sandbox
                     Context.WebRootPath = @$"{solutionPath}\Projects\{assemblyName}";
                 }
 
-                if (options.InterfaceType == InterfaceType.Web)
+                if (options.InterfaceType != InterfaceType.Win)
                 {
+                    var isWeb = options.InterfaceType == InterfaceType.Web;
+
+                    if (isWeb)
+                    {
+                        CheckRenderSupport();
+                    }
+
                     var layoutsPath = $@"{Context.WebRootPath}\Layouts";
                     var filesPath = $@"{Context.WebRootPath}\Files";
 
@@ -269,12 +319,13 @@ namespace FractalPlatform.Sandbox
                         filesPath = $@"{filesPath}\{AppName}";
                     }
 
-                    RunWeb(type,
-                           options,
-                           workingFolder,
-                           Directory.Exists(dbPath) ? dbName : null,
-                           layoutsPath,
-                           filesPath);
+                    RunSession(type,
+                               options,
+                               workingFolder,
+                               Directory.Exists(dbPath) ? dbName : null,
+                               layoutsPath,
+                               filesPath,
+                               isWeb ? RunWeb : RunNone);
 
                     Console.WriteLine("Application closed.");
                     Console.ResetColor();
