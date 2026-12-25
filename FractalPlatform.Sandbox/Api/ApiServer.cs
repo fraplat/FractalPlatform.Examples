@@ -29,6 +29,9 @@ namespace FractalPlatform.Sandbox.Api
                 "GET /database": "stored data: collections with the number of documents. ?collection=Users - its documents as they are saved, for any user. &docID=1 - one document, &skip=100&take=100 - a part of a big collection, 100 documents by default",
                 "GET /sessions": "all user sessions: user, roles and the stack of opened forms with documents of their collections. ?session=olga - one session, ?documents=false - without documents",
                 "GET /profile": "events of the application (OnEventDimension, OnComputedDimension, OnOpenForm...) which were called by the last POST /start or POST /event: order, time, parameters, results. ?event=OnComputedDimension - one event, ?calls=true - also calls of methods like DocsWhere with results",
+                "POST /profile/dimensions": "turn on profiling of dimensions for next actions of all sessions: {} - the whole database, {\"collections\":[\"Tickets\"]} - only these collections, {\"enabled\":false} - turn it off",
+                "GET /profile/dimensions": "dimensions which were called by the last action: order, number of calls, time, who stopped the chain. ?minMs=5 - without short calls",
+                "GET /dimensions/order": "order of dimensions for each operation of the storage, nothing is executed. ?collection=Tickets, &operation=Update2",
                 "GET /logs": "messages which the application wrote by Log(...), requests and answers of REST, validation errors, for all actions since the start. ?after=12 - only new ones, the number is last of the previous answer, ?text=REST - with this text, ?session=olga, ?take=100, ?full=true - long messages are not cut",
                 "GET /context": "user, roles, url tag, date and opened forms",
                 "POST /stop": "stop the process"
@@ -290,6 +293,42 @@ namespace FractalPlatform.Sandbox.Api
                     x => x.GetProfile(
                         request.Query["event"],
                         request.Query["calls"] == "true"));
+            }
+
+            if (IsRoute(request, "GET", "/profile/dimensions"))
+            {
+                var minMs = ReadNumber(
+                    request,
+                    "minMs");
+
+                return _sessions.Execute(
+                    session,
+                    x => x.GetDimensionsProfile(minMs ?? 0));
+            }
+
+            if (IsRoute(request, "POST", "/profile/dimensions"))
+            {
+                var profileRequest = await ReadBody<ProfileDimensionsRequest>(request);
+
+                return _sessions.Execute(
+                    session,
+                    x => x.SetDimensionsProfile(profileRequest));
+            }
+
+            if (IsRoute(request, "GET", "/dimensions/order"))
+            {
+                string collection = request.Query["collection"];
+
+                if (collection == null)
+                {
+                    throw new ApiException("'collection' is required, for example /dimensions/order?collection=Users.");
+                }
+
+                return _sessions.Execute(
+                    session,
+                    x => x.GetDimensionsOrder(
+                        collection,
+                        request.Query["operation"]));
             }
 
             if (IsRoute(request, "GET", "/logs"))

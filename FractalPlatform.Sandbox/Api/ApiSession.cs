@@ -4,6 +4,7 @@ using FractalPlatform.Client.UI.DOM;
 using FractalPlatform.Client.UI.DOM.Controls;
 using FractalPlatform.Client.UI.DOM.Controls.Component;
 using FractalPlatform.Client.UI.DOM.Controls.Grid;
+using FractalPlatform.Common.Debuging;
 using FractalPlatform.Common.Exceptions;
 using FractalPlatform.Database.Engine;
 using FractalPlatform.Sandbox.Web;
@@ -225,7 +226,14 @@ namespace FractalPlatform.Sandbox.Api
 
                 var stopwatch = Stopwatch.StartNew();
 
-                var result = Execute(action);
+                JObject result;
+
+                using (DebugManager.StartProfiler(
+                    app.Name,
+                    actionName))
+                {
+                    result = Execute(action);
+                }
 
                 var time = stopwatch.Elapsed.TotalMilliseconds;
 
@@ -299,6 +307,35 @@ namespace FractalPlatform.Sandbox.Api
                 () => _profile.Read(
                     eventName,
                     isCallsIncluded));
+        }
+
+        public JObject SetDimensionsProfile(ProfileDimensionsRequest request) => _session.Read(
+            null,
+            () => DimensionsProfiler.SetScope(
+                _session.UserSession.Context,
+                request));
+
+        public JObject GetDimensionsProfile(double minMs) => _session.Read(
+            null,
+            () => _profile.ReadDimensions(
+                _session.UserSession.Context,
+                minMs));
+
+        public JObject GetDimensionsOrder(
+            string collection,
+            string operation)
+        {
+            var form = _session.UserSession.ActiveForms
+                                           .Select(x => x.ActiveForm)
+                                           .LastOrDefault(x => x.Collection.Name.Equals(collection, StringComparison.OrdinalIgnoreCase));
+
+            return _session.Read(
+                null,
+                () => DimensionsProfiler.ReadOrder(
+                    _session.UserSession.Context,
+                    collection,
+                    form?.Collection,
+                    operation));
         }
 
         private JObject Execute(

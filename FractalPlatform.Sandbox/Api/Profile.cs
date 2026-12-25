@@ -85,6 +85,15 @@ namespace FractalPlatform.Sandbox.Api
             return result;
         }
 
+        /// <param name="minMs">Shorter calls are not shown</param>
+        public JObject ReadDimensions(
+            Context context,
+            double minMs) => DimensionsProfiler.Read(
+                context,
+                _action,
+                _debugInfo.Profile,
+                minMs);
+
         /// <param name="eventName">Shows only this event with everything inside of it, null shows all</param>
         public JObject Read(
             string eventName,

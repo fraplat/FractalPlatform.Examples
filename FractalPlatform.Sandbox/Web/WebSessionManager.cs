@@ -4,6 +4,7 @@ using FractalPlatform.Client.UI.DOM.Controls;
 using FractalPlatform.Client.UI.DOM.Controls.Component;
 using FractalPlatform.Client.UI.DOM.Controls.Grid;
 using FractalPlatform.Common;
+using FractalPlatform.Common.Debuging;
 using FractalPlatform.Common.Enums;
 using FractalPlatform.Common.Exceptions;
 using FractalPlatform.Database.Dimensions;
@@ -192,7 +193,12 @@ namespace FractalPlatform.Sandbox.Web
 
                 try
                 {
-                    return ExecuteWithErrors(action);
+                    using (DebugManager.StartProfiler(
+                        _userSession.Application.Name,
+                        "request"))
+                    {
+                        return ExecuteWithErrors(action);
+                    }
                 }
                 finally
                 {

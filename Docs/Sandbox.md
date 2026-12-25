@@ -34,6 +34,7 @@ How to write an application is in [ProjectGuide.md](ProjectGuide.md), short rule
 | Standard forms, without a file in `Layouts/` | `None`. The platform draws them, there is nothing of the application to check in `Web` |
 | Several users at once | `None`, `Web` has one session |
 | Slow events and queries | `None`, `/profile` |
+| Which dimensions are applied, in which order, which of them is slow | `None`, [`/profile/dimensions` and `/dimensions/order`](#reading-data) |
 | Why the code works in a wrong way, what an external service answered | `None`, `/logs` |
 | Own layouts: html, styles, a phone | `Web` |
 | Links and scripts of a layout | `Web`. `None` clicks an attribute even if the html has no link for it |
@@ -159,11 +160,14 @@ What to do after a change of code, data or layouts is in [Strategy](#what-to-do-
 | `GET /database` | Stored data: all collections. `?collection=Tickets` returns saved documents of one collection, `&docID=1` one document, `&skip=100&take=100` a part of a big collection |
 | `GET /sessions` | All user sessions with their stacks of forms. `?session=olga` returns one, `?documents=false` is a short answer without documents |
 | `GET /profile` | Events of the application which were called by the last `POST` of the session: order, time, parameters, results. `?event=OnComputedDimension` returns one event, `?calls=true` adds calls of methods |
+| `POST /profile/dimensions` | Turns on profiling of dimensions for next actions: `{}` - the whole database, `{"collections":["Tickets"]}` - these collections, `{"enabled":false}` - off |
+| `GET /profile/dimensions` | Dimensions which were called by the last `POST` of the session: order, number of calls, time, who stopped the chain. `?minMs=5` hides short calls |
+| `GET /dimensions/order` | Order of dimensions for each operation of the storage: `?collection=Tickets`, `&operation=Update2`. Nothing is executed |
 | `GET /logs` | Messages of `Log(...)`, requests and answers of `REST`, validation errors, for all actions since the start. `?after=12`, `?text=REST`, `?session=olga`, `?take=100`, `?full=true` |
 | `GET /context` | User, roles, URL tag, date, opened forms |
 | `POST /stop` | Stops the process |
 
-To work with another session add `"session":"olga"` to the body of `POST /event`, and `?session=olga` to `/form`, `/document`, `/dimensions`, `/database`, `/profile` and `/context`. Without it the session `main` is used, only `/logs` returns messages of all sessions.
+To work with another session add `"session":"olga"` to the body of `POST /event`, and `?session=olga` to `/form`, `/document`, `/dimensions`, `/database`, `/profile`, `/profile/dimensions`, `/dimensions/order` and `/context`. Without it the session `main` is used, only `/logs` returns messages of all sessions.
 
 `POST` needs the header `Content-Type: application/json`. The body can be `{}`.
 
@@ -363,6 +367,61 @@ Use it when a control is hidden, read only or refuses a value and it is not clea
 - Every `POST` which was executed replaces the profile. Requests with the status 400 and `GET` requests do not change it. Events of timers are not in it.
 - Parameters contain values of forms, passwords of demo users too.
 
+**`/profile/dimensions`** shows which dimensions the last action called: order, number of calls and time. `/profile` answers what the code of the application did, this request answers what the platform did around it. It is turned off by default. Use it when:
+
+- a value is refused, hidden, changed or sorted, and `/dimensions` does not explain which dimension did it;
+- `/profile` shows that an action is slow, but its events are fast.
+
+```bash
+post /profile/dimensions '{"collections":["Tickets"]}'   # {} - the whole database
+post /event '{"event":"click","control":"Tickets"}'
+curl -s "$U/profile/dimensions?minMs=1"
+post /profile/dimensions '{"enabled":false}'
+```
+
+```json
+{
+  "enabled": true, "collections": [ "Tickets" ], "action": "click Tickets",
+  "summary": [
+    { "dimension": "Tickets.Sort", "count": 16, "selfMs": 40.39 },
+    { "dimension": "Tickets.Default", "count": 20, "selfMs": 7.06 }
+  ],
+  "calls": [
+    {
+      "call": "click Tickets", "count": 1, "ms": 90.66, "selfMs": 10.26,
+      "inside": [
+        { "dimension": "Tickets.Security.OnScanKeysAndValues2Before", "count": 1, "ms": 0.19, "selfMs": 0.19 },
+        { "dimension": "Tickets.Default.OnScanKeysAndValues2Before", "count": 1, "ms": 10.22, "selfMs": 6.73, "stopped": 1 }
+      ]
+    }
+  ]
+}
+```
+
+- Start with one collection, it is the shortest answer. Turn on the whole database when it is not clear which collection is slow. The setting works for all sessions and stays after `/start` until it is turned off, only next actions are profiled.
+- `summary` is sorted by `selfMs`: look there first when an action is slow. A big `count` with a small time of one call means too many reads, usually a query inside of `OnComputedDimension` or `OnSecurityDimension`.
+- `dimension` is `Collection.Dimension.Method`. `Tickets/UI.Enum` is the dimension `Enum` of the settings of `UI`. `call` is an event or a method of the application, it is shown only when dimensions were called inside of it.
+- Same calls with the same parent are one line with `count`, so the answer does not grow with the number of documents. Lines are in the order of the **first** call, they do not show how repeated calls alternate.
+- `ms` includes everything `inside`, `selfMs` does not. Reading and writing of the storage itself, and dimensions of collections which are not chosen, are in `selfMs` of the parent.
+- `stopped` is how many times the dimension ended the chain: it returned its own result, refused the operation or threw an error. After it the next dimensions and the storage are not called, only methods `After`, and they are shown `inside` of it.
+- `?minMs=5` hides short calls. Do not use it when you look for the order.
+- Work in other threads, for example timers, is not in the answer.
+
+**`/dimensions/order`** returns the order of dimensions for each operation by the settings of a collection. Nothing is executed and profiling does not have to be turned on:
+
+```json
+{
+  "collection": "Tickets",
+  "form": { "Update2": "Enum.Before > Security.Before > Validation.Before > StateMachine.Before > Patch.Before > Undo.Before > Document" },
+  "database": { "Update2": "Enum.Before > Security.Before > Validation.Before > StateMachine.Before > Document" }
+}
+```
+
+- `Document` is the operation of the storage itself. Dimensions before it can change or refuse a value, dimensions after it see the result. In the example Validation does not see a value which Security refused.
+- `form` is the copy of documents in the opened form, `null` when no form of this collection is opened. `Patch` keeps its changes until they are saved. `database` is the stored collection. Some dimensions work on one side only.
+- Names of operations: `Insert2`, `Update2`, `Delete2` change a value, `GetValueByKey2` reads one value, `ScanKeysAndValues2` reads documents, `HasPartKey2` checks if an attribute exists, `BeginUpdate2` and `EndUpdate2` surround changes of a document. The same names with `1` work with indexes. `&operation=Update2` returns one operation, without it only operations with dimensions are returned.
+- The order is defined by the platform, it can not be changed in the application.
+
 **`/logs`** returns messages which were written since the start of the process, the same as the tab Logs of FractalStudio:
 
 ```json
@@ -552,7 +611,7 @@ Start each scenario with `{"resetDatabase":true}`, then scenarios do not depend 
 - [ ] A user can not open a document of another user. Check it with two sessions.
 - [ ] Every status has only allowed next statuses in `items`.
 - [ ] Calculated values are right after `save`.
-- [ ] Slow actions: `/profile` does not have an event which is called too many times or makes the same query again.
+- [ ] Slow actions: `/profile` does not have an event which is called too many times or makes the same query again. If its events are fast, look at `/profile/dimensions`.
 - [ ] Yes and No of every confirmation. After a deletion the document is not in `/database`, and documents which refer to it are consistent.
 - [ ] Pages by a link: right tag, wrong tag, no tag.
 - [ ] Only for own layouts, in `Web`: every page with the width 1280 and 390 has no `problems` and `errors`, its screenshot looks right.

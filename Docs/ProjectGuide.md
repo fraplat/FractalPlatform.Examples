@@ -613,7 +613,7 @@ A change is not visible: the web server registers assemblies at start, restart i
 
 ## Running
 
-Use `Log("text {0}", value)` of the application to see what happens in the code. Messages are in the tab Logs of FractalStudio and in `GET /logs` of [Sandbox](Sandbox.md#reading-data).
+Use `Log("text {0}", value)` of the application to see what happens in the code. Messages are in the tab Logs of FractalStudio and in `GET /logs` of [Sandbox](Sandbox.md#reading-data). The tab Profiler of FractalStudio and `/profile/dimensions` of Sandbox show the order and time of dimensions, for one collection or for the whole database.
 
 - **Sandbox** (Windows): set `AppName` in `FractalPlatform.Sandbox/appsettings.json`, build the solution, start the project.
   `InterfaceType` chooses what it shows: `Win` - WinForms controls, `Web` - the same html pages as the web server, in a WebView2 window and on `http://127.0.0.1:8123`, `None` - no interface: forms stay in memory as `DOMForm`, a REST service on `http://127.0.0.1:8123` shows them as JSON and raises their events, also for several user sessions at once. It is the way for an agent to run and test an application, see [Sandbox.md](Sandbox.md). `Web` with `--Api=true` lets an agent control the browser: screenshots, clicks, problems of a layout and time. `Web` needs a `Bin` with html rendering (`BaseRenderForm`, `RenderLayout`).

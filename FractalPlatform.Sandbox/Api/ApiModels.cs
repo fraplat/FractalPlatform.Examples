@@ -48,6 +48,16 @@ namespace FractalPlatform.Sandbox.Api
         public List<EventFile> Files { get; set; } = new List<EventFile>();
     }
 
+    public class ProfileDimensionsRequest
+    {
+        public bool Enabled { get; set; } = true;
+
+        /// <summary>
+        /// Empty means the whole database.
+        /// </summary>
+        public List<string> Collections { get; set; } = new List<string>();
+    }
+
     /// <summary>
     /// An element of the page: a CSS selector or its text.
     /// </summary>
