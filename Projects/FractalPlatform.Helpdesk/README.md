@@ -18,6 +18,6 @@ Demo users are in `Database/Users`. Replace their passwords before a real deploy
 
 # Run
 
-- Open `FractalPlatform_Examples.sln`, the project is in the `Projects` folder.
+- Open `FractalPlatform_Examples.sln` and build the solution, the project is in the `Projects` folder.
 - Local run: set `"AppName"` to `"Helpdesk"` in `FractalPlatform.Sandbox/appsettings.json` and start `FractalPlatform.Sandbox`.
-- Fractal Cloud: set `"AppNames"` to `["Helpdesk"]` in `FractalPlatform.Deployment/appsettings.json` and start `FractalPlatform.Deployment`.
+- Fractal Cloud: in `FractalPlatform.Deployment/appsettings.json` set `"AppNames"` to `["Helpdesk"]`, add `"FractalPlatform.Helpdesk.dll"` to `"Assemblies"` and start `FractalPlatform.Deployment`.

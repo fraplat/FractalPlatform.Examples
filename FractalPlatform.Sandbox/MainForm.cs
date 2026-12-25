@@ -399,9 +399,9 @@ namespace FractalPlatform.Sandbox
 			if (e.Control && e.KeyCode == Keys.D)
 			{
 #if DEBUG
-				var workingDirectory = @$"{Utils.GetSolutionPath()}\FractalPlatform.Deployment\bin\Debug\net8.0";
+				var workingDirectory = @$"{Utils.GetSolutionPath()}\FractalPlatform.Deployment\bin\Debug\net11.0";
 #else
-                var workingDirectory = @$"{Utils.GetSolutionPath()}\FractalPlatform.Deployment\bin\Release\net8.0";
+                var workingDirectory = @$"{Utils.GetSolutionPath()}\FractalPlatform.Deployment\bin\Release\net11.0";
 #endif
 
 				using var proc = Process.Start(new ProcessStartInfo

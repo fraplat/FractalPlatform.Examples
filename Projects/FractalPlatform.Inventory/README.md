@@ -11,6 +11,6 @@ Stock is always recalculated from the journal of movements. `ExcelReport.cs` bui
 
 # Run
 
-- Open `FractalPlatform_Examples.sln`, the project is in the `Projects` folder.
+- Open `FractalPlatform_Examples.sln` and build the solution, the project is in the `Projects` folder.
 - Local run: set `"AppName"` to `"Inventory"` in `FractalPlatform.Sandbox/appsettings.json` and start `FractalPlatform.Sandbox`.
-- Fractal Cloud: set `"AppNames"` to `["Inventory"]` in `FractalPlatform.Deployment/appsettings.json` and start `FractalPlatform.Deployment`.
+- Fractal Cloud: in `FractalPlatform.Deployment/appsettings.json` set `"AppNames"` to `["Inventory"]`, add `"FractalPlatform.Inventory.dll"` to `"Assemblies"` and start `FractalPlatform.Deployment`.

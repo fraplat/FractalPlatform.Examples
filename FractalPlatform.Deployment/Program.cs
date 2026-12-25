@@ -367,9 +367,9 @@ namespace FractalPlatform.Deployment
 				{
 					//upload assembly
 #if DEBUG
-					var filePath = @$"{FindAssemblyPath(assemblyName)}\bin\Debug\net8.0\{assemblyFile}";
+					var filePath = @$"{FindAssemblyPath(assemblyName)}\bin\Debug\net11.0\{assemblyFile}";
 #else
-					var filePath = @$"{FindAssemblyPath(assemblyName)}\bin\Release\net8.0\{assemblyFile}";
+					var filePath = @$"{FindAssemblyPath(assemblyName)}\bin\Release\net11.0\{assemblyFile}";
 #endif
 
 					if (File.Exists(filePath))
@@ -586,9 +586,9 @@ namespace FractalPlatform.Deployment
 						var assemblyName = GetAssemblyName(assemblyFile);
 
 #if DEBUG
-						var filePath = @$"{FindAssemblyPath(assemblyName)}\bin\Debug\net8.0\{assemblyFile}";
+						var filePath = @$"{FindAssemblyPath(assemblyName)}\bin\Debug\net11.0\{assemblyFile}";
 #else
-                        var filePath = @$"{FindAssemblyPath(assemblyName)}\bin\Release\net8.0\{assemblyFile}";
+                        var filePath = @$"{FindAssemblyPath(assemblyName)}\bin\Release\net11.0\{assemblyFile}";
 #endif
 
 						var assembly = Assembly.LoadFrom(filePath);
