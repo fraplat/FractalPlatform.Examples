@@ -4,7 +4,7 @@
   "Schema": "tst",
   "Vendor": "PG",
   "Mode": {
-    "Read": "RDBMS",
-    "Write": "RDBMS"
+    "Read": "Provider",
+    "Write": "Provider"
   }
 }

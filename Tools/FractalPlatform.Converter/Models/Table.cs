@@ -468,134 +468,56 @@ namespace FractalPlatform.Converter.Models
 
         private string ToLastAccessDocumentJson(DataRow dr)
         {
-            var json = new StringBuilder();
+            var operations = new List<string>();
 
-            json.Append('{');
+            AddLastAccessOperation(
+                operations,
+                dr,
+                "Create",
+                _converter.GetCreatedByColumn(),
+                _converter.GetCreatedOnColumn());
 
-            bool isFirst = true;
+            AddLastAccessOperation(
+                operations,
+                dr,
+                "Update",
+                _converter.GetUpdatedByColumn(),
+                _converter.GetUpdatedOnColumn());
 
-            //add columns
-            var createdBy = string.Empty;
-            var createdOn = string.Empty;
+            AddLastAccessOperation(
+                operations,
+                dr,
+                "Delete",
+                _converter.GetDeletedByColumn(),
+                _converter.GetDeletedOnColumn());
 
-            var updatedBy = string.Empty;
-            var updatedOn = string.Empty;
+            //an empty document keeps the same numbers as the documents of the collection
+            return "{" + string.Join(",", operations) + "}";
+        }
 
-            var deletedBy = string.Empty;
-            var deletedOn = string.Empty;
+        private void AddLastAccessOperation(
+            List<string> operations,
+            DataRow dr,
+            string operation,
+            string byColumn,
+            string onColumn)
+        {
+            var values = new List<string>();
 
-            foreach (DataColumn dc in DataTable.Columns)
+            if (dr.Table.Columns.Contains(byColumn) && !dr.IsNull(byColumn))
             {
-                if (dc.ColumnName == _converter.GetCreatedByColumn())
-                {
-                    createdBy = GetValue(dr[dc.ColumnName]);
-                }
-                else if (dc.ColumnName == _converter.GetCreatedOnColumn())
-                {
-                    createdOn = GetValue(dr[dc.ColumnName]);
-                }
-                else if (dc.ColumnName == _converter.GetUpdatedByColumn())
-                {
-                    updatedBy = GetValue(dr[dc.ColumnName]);
-                }
-                else if (dc.ColumnName == _converter.GetUpdatedOnColumn())
-                {
-                    updatedOn = GetValue(dr[dc.ColumnName]);
-                }
-                else if (dc.ColumnName == _converter.GetDeletedByColumn())
-                {
-                    deletedBy = GetValue(dr[dc.ColumnName]);
-                }
-                else if (dc.ColumnName == _converter.GetDeletedOnColumn())
-                {
-                    deletedOn = GetValue(dr[dc.ColumnName]);
-                }
+                values.Add($"\"Who\":{GetValue(dr[byColumn])}");
             }
 
-            if (!string.IsNullOrEmpty(createdBy) || !string.IsNullOrEmpty(createdOn) ||
-                !string.IsNullOrEmpty(updatedBy) || !string.IsNullOrEmpty(updatedOn) ||
-                !string.IsNullOrEmpty(deletedBy) || !string.IsNullOrEmpty(deletedOn))
+            if (dr.Table.Columns.Contains(onColumn) && !dr.IsNull(onColumn))
             {
-                json.Append("\"Track\":{");
-
-                var isFirstRow = true;
-
-                if (!string.IsNullOrEmpty(createdBy) || !string.IsNullOrEmpty(createdOn))
-                {
-                    json.Append("\"Create\":{")
-                        .Append("\"Who\":")
-                        .Append(createdBy)
-                        .Append(",\"OnDate\":")
-                        .Append(createdOn)
-                        .Append("}");
-
-                    isFirstRow = false;
-                }
-
-                if (!string.IsNullOrEmpty(updatedBy) || !string.IsNullOrEmpty(updatedOn))
-                {
-                    if (!isFirstRow)
-                        json.Append(",");
-
-                    json.Append("\"Update\":{")
-                        .Append("\"Who\":")
-                        .Append(createdBy)
-                        .Append(",\"OnDate\":")
-                        .Append(createdOn)
-                        .Append("}");
-
-                    isFirstRow = false;
-                }
-
-                if (!string.IsNullOrEmpty(deletedBy) || !string.IsNullOrEmpty(deletedOn))
-                {
-                    if (!isFirstRow)
-                        json.Append(",");
-
-                    json.Append("\"Delete\":{")
-                        .Append("\"Who\":")
-                        .Append(createdBy)
-                        .Append(",\"OnDate\":")
-                        .Append(createdOn)
-                        .Append("}");
-                }
-
-                json.Append("}");
+                values.Add($"\"OnDate\":{GetValue(dr[onColumn])}");
             }
 
-            //add childs
-            foreach (var child in Childs)
+            if (values.Count > 0)
             {
-                var isArray = (child.Relation == Relation.OneToMany ||
-                               child.Relation == Relation.ManyToMany);
-
-                var relatedToColumn = child.Table.GetRelatedToColumn(this);
-
-                var childJson = child.Table.ToLastAccessJson();
-
-                if (!string.IsNullOrEmpty(childJson))
-                {
-                    if (!isFirst)
-                        json.Append(",");
-
-                    var childName = _converter.GetChildColumnByTable(child.Table);
-
-                    if (!isArray)
-                    {
-                        json.Append("\"").Append(childName).Append("\":").Append(childJson);
-                    }
-                    else
-                    {
-                        json.Append("\"").Append(childName).Append("\":[").Append(childJson).Append("]");
-                    }
-
-                    isFirst = false;
-                }
+                operations.Add($"\"{operation}\":{{{string.Join(",", values)}}}");
             }
-
-            json.Append('}');
-
-            return ReturnJson(json);
         }
 
         private string ToEnumJson()
@@ -700,7 +622,7 @@ namespace FractalPlatform.Converter.Models
 
                             json.Append("\"")
                                 .Append(dc.ColumnName)
-                                .Append("\":{\"ControlType\":\"ComboBox\"}}");
+                                .Append("\":{\"ControlType\":\"ComboBox\"}");
 
                             isFirst = false;
                         }
@@ -973,8 +895,6 @@ namespace FractalPlatform.Converter.Models
 
             json.Append('{');
 
-            bool isFirst = true;
-
             //add columns
             var hasCreate = false;
             var hasUpdate = false;
@@ -1000,36 +920,7 @@ namespace FractalPlatform.Converter.Models
                 json.Append("\"Track\":{").Append($"\"Create\":{hasCreate.ToString().ToLower()},\"Read\":false,\"Update\":{hasUpdate.ToString().ToLower()},\"Delete\":{hasDelete.ToString().ToLower()}").Append("}");
             }
 
-            //add childs
-            foreach (var child in Childs)
-            {
-                var isArray = (child.Relation == Relation.OneToMany ||
-                               child.Relation == Relation.ManyToMany);
-
-                var relatedToColumn = child.Table.GetRelatedToColumn(this);
-
-                var childJson = child.Table.ToLastAccessJson();
-
-                if (!string.IsNullOrEmpty(childJson))
-                {
-                    if (!isFirst)
-                        json.Append(",");
-
-                    var childName = _converter.GetChildColumnByTable(child.Table);
-
-                    if (!isArray)
-                    {
-                        json.Append("\"").Append(childName).Append("\":").Append(childJson);
-                    }
-                    else
-                    {
-                        json.Append("\"").Append(childName).Append("\":[").Append(childJson).Append("]");
-                    }
-
-                    isFirst = false;
-                }
-            }
-
+            //childs are skipped, the dimension reads Track only from the root
             json.Append('}');
 
             return ReturnJson(json);

@@ -16,7 +16,6 @@
          }
       },
       "Send": {
-         "ResolveConficts": "Overwrite",
          "Enabled": true,
          "Upload": {
             "Mode": "ByView"

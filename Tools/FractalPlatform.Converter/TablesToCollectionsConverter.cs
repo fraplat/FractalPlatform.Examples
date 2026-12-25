@@ -243,7 +243,7 @@ namespace FractalPlatform.Converter
 
             if (dt.Rows.Count > 0)
             {
-                var parentSchema = dt.Rows[0]["ParentSchema"].ToString();
+                var parentSchema = dt.Rows[0]["ParentSchemaName"].ToString();
 
                 var parentTableName = dt.Rows[0]["ParentTableName"].ToString();
 
@@ -573,7 +573,7 @@ namespace FractalPlatform.Converter
 
             foreach (var json in jsons)
             {
-                var documentPath = $@"{_deploymentPath}\{_assemblyName}\Databases\{_appName}\{collName}\Document\Extract\Json\{docNumber.ToString("0000000000")}.json";
+                var documentPath = $@"{_deploymentPath}\{_assemblyName}\Databases\{_appName}\{collName}\Document\{docNumber.ToString("0000000000")}.json";
 
                 SaveJsonFile(documentPath, json);
 
@@ -587,7 +587,7 @@ namespace FractalPlatform.Converter
 
             foreach (var json in jsons)
             {
-                var documentPath = $@"{_deploymentPath}\{_assemblyName}\Databases\{_appName}\{collName}\{dimension}\Document\Extract\Json\{docNumber.ToString("0000000000")}.json";
+                var documentPath = $@"{_deploymentPath}\{_assemblyName}\Databases\{_appName}\{collName}\{dimension}\Document\{docNumber.ToString("0000000000")}.json";
 
                 SaveJsonFile(documentPath, json);
 
@@ -597,7 +597,7 @@ namespace FractalPlatform.Converter
 
         private void CreateDimension(string collName, string dimension, string json)
         {
-            var documentPath = $@"{_deploymentPath}\{_assemblyName}\Databases\{_appName}\{collName}\{dimension}\Document\Extract\Json\0000000000.json";
+            var documentPath = $@"{_deploymentPath}\{_assemblyName}\Databases\{_appName}\{collName}\{dimension}\Document\0000000000.json";
 
             SaveJsonFile(documentPath, json);
         }
@@ -629,7 +629,7 @@ namespace FractalPlatform.Converter
 
                 if (collInfo.HasRelation)
                 {
-                    CreateDimension(collName, "Relation", collInfo.Relation);
+                    CreateDimension(collName, "Reference", collInfo.Relation);
                 }
 
                 if (collInfo.HasLastAccess)
@@ -676,15 +676,15 @@ namespace FractalPlatform.Converter
             evnt.Append('}');
 
             //Document
-            var documentPath = $@"{_deploymentPath}\{_assemblyName}\Databases\{_appName}\Dashboard\Document\Extract\Json\0000000001.json";
+            var documentPath = $@"{_deploymentPath}\{_assemblyName}\Databases\{_appName}\Dashboard\Document\0000000001.json";
 
             SaveJsonFile(documentPath, document.ToString());
 
-            var uiPath = $@"{_deploymentPath}\{_assemblyName}\Databases\{_appName}\Dashboard\UI\Document\Extract\Json\0000000000.json";
+            var uiPath = $@"{_deploymentPath}\{_assemblyName}\Databases\{_appName}\Dashboard\UI\Document\0000000000.json";
 
             SaveJsonFile(uiPath, ui.ToString());
 
-            var evntPath = $@"{_deploymentPath}\{_assemblyName}\Databases\{_appName}\Dashboard\Event\Document\Extract\Json\0000000000.json";
+            var evntPath = $@"{_deploymentPath}\{_assemblyName}\Databases\{_appName}\Dashboard\Event\Document\0000000000.json";
 
             SaveJsonFile(evntPath, evnt.ToString());
         }
