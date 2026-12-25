@@ -12,6 +12,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -33,6 +34,8 @@ namespace FractalPlatform.Sandbox.Api
 
         private readonly HeadlessSession _session;
 
+        private Profile _profile;
+
         public DateTime CreatedOn => _session.UserSession.OnCreatedDate;
 
         public ApiSession(
@@ -46,12 +49,14 @@ namespace FractalPlatform.Sandbox.Api
 
         public JObject Start()
         {
-            return Execute(x =>
-            {
-                x.Application.Start();
+            return ExecuteWithProfile(
+                x =>
+                {
+                    x.Application.Start();
 
-                return false;
-            });
+                    return false;
+                },
+                "start");
         }
 
         /// <summary>
@@ -176,18 +181,20 @@ namespace FractalPlatform.Sandbox.Api
                     eventName,
                     request));
 
-            return Execute(userSession =>
-            {
-                if (request.Form != null) //like a browser: forms above are closed
+            return ExecuteWithProfile(
+                userSession =>
                 {
-                    userSession.EnsureForm(
-                        form.Name,
-                        null,
-                        null);
-                }
+                    if (request.Form != null) //like a browser: forms above are closed
+                    {
+                        userSession.EnsureForm(
+                            form.Name,
+                            null,
+                            null);
+                    }
 
-                return action();
-            });
+                    return action();
+                },
+                string.Join(' ', new[] { eventName, request.Control, request.Action, request.Value }.Where(x => !string.IsNullOrEmpty(x))));
         }
 
         private JObject ReadForm(
@@ -199,6 +206,40 @@ namespace FractalPlatform.Sandbox.Api
             return _session.Read(
                 form,
                 () => func(form));
+        }
+
+        private JObject ExecuteWithProfile(
+            Func<UserSession, bool> action,
+            string actionName)
+        {
+            var app = _session.UserSession.Application;
+
+            lock (app.Instance) //events of a timer must not get to this profile
+            {
+                Profile.Start(app.Name);
+
+                var stopwatch = Stopwatch.StartNew();
+
+                var result = Execute(action);
+
+                _profile = Profile.Stop(
+                    app.Name,
+                    actionName,
+                    stopwatch.Elapsed.TotalMilliseconds);
+
+                return result;
+            }
+        }
+
+        public JObject GetProfile(
+            string eventName,
+            bool isCallsIncluded)
+        {
+            return _session.Read(
+                null,
+                () => _profile.Read(
+                    eventName,
+                    isCallsIncluded));
         }
 
         private JObject Execute(

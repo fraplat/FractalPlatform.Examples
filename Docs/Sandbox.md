@@ -80,10 +80,11 @@ After a change of code, documents or dimensions: `POST /stop`, build, start agai
 | `GET /dimensions` | All dimensions of this collection. `?form=Name`, `?type=Validation` returns one |
 | `GET /database` | Stored data: all collections. `?collection=Tickets` returns saved documents of one collection, `&docID=1` one document, `&skip=100&take=100` a part of a big collection |
 | `GET /sessions` | All user sessions with their stacks of forms. `?session=olga` returns one, `?documents=false` is a short answer without documents |
+| `GET /profile` | Events of the application which were called by the last `POST` of the session: order, time, parameters, results. `?event=OnComputedDimension` returns one event, `?calls=true` adds calls of methods |
 | `GET /context` | User, roles, URL tag, date, opened forms |
 | `POST /stop` | Stops the process |
 
-To work with another session add `"session":"olga"` to the body of `POST /event`, and `?session=olga` to `/form`, `/document`, `/dimensions`, `/database` and `/context`. Without it the session `main` is used.
+To work with another session add `"session":"olga"` to the body of `POST /event`, and `?session=olga` to `/form`, `/document`, `/dimensions`, `/database`, `/profile` and `/context`. Without it the session `main` is used.
 
 `POST` needs the header `Content-Type: application/json`. The body can be `{}`.
 
@@ -249,6 +250,40 @@ The example is shortened. `documents` are the same as in `/document?form=Name`: 
 
 Use it when a control is hidden, read only or refuses a value and it is not clear why.
 
+**`/profile`** shows what the last `POST /start` or `POST /event` of the session called in the application. It is the same data as the tabs Events and Debug Calls of FractalStudio:
+
+```json
+{
+  "action": "save",
+  "ms": 125.02,
+  "summary": [
+    { "event": "Handle result", "count": 1, "selfMs": 90.03, "maxMs": 96.61 },
+    { "event": "OnComputedDimension", "count": 4, "selfMs": 6.42, "maxMs": 3.3 }
+  ],
+  "events": [
+    {
+      "event": "Handle result", "ms": 96.61, "info": { "Result": true, "Collection": "Login", "DocID": 1 },
+      "inside": [
+        { "method": "DocsWhere", "params": "Users,{'Name':'Olga','Password':'demo-olga'}" },
+        {
+          "event": "OnComputedDimension", "ms": 3.3, "info": { "CollectionName": "Dashboard", "AttrPath": "New", "Variable": "CountStatus" }, "result": 1,
+          "inside": [ { "method": "DocsWhere", "params": "Tickets,{'Status':'New'}" } ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+- `ms` of an event includes everything `inside` of it, `selfMs` does not include events inside. `ms` of the action includes also the work of the platform and creation of the answer.
+- `summary` is sorted by `selfMs`: look there first when an action is slow. A big `count` of `OnSecurityDimension` or `OnComputedDimension` with a query inside is a usual cause for a list.
+- `Handle result` is the lambda passed to `OpenForm`. Events are recorded also when the application does not override them.
+- `isInterrupted` means that the event did not finish, usually because of an error in it or in an event inside. `OnError`, called after the error, is then shown inside of the interrupted event.
+- `?calls=true` adds `calls`: a flat list of methods (`DocsWhere`, `.Select`, `.OpenForm`, `MessageBox`) and overridden events with `args` and `result`. Long texts and lists are cut. A method called inside of another method is not in the list.
+- The first action after the start of the process is slower, code is compiled then. Repeat the action before comparing times.
+- Every `POST` which was executed replaces the profile. Requests with the status 400 and `GET` requests do not change it. Events of timers are not in it.
+- Parameters contain values of forms, passwords of demo users too.
+
 **`/context`** returns the user with roles, language and theme, `urlTag`, `now`, opened forms and other values of `Context`. Some of them are printed on forms, for example the name of the user.
 
 ## Recipes
@@ -325,6 +360,7 @@ Start each scenario with `{"resetDatabase":true}`, then scenarios do not depend 
 - [ ] A user can not open a document of another user. Check it with two sessions.
 - [ ] Every status has only allowed next statuses in `items`.
 - [ ] Calculated values are right after `save`.
+- [ ] Slow actions: `/profile` does not have an event which is called too many times or makes the same query again.
 - [ ] Yes and No of every confirmation. After a deletion the document is not in `/database`, and documents which refer to it are consistent.
 - [ ] Pages by a link: right tag, wrong tag, no tag.
 

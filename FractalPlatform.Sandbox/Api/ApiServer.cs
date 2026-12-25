@@ -28,6 +28,7 @@ namespace FractalPlatform.Sandbox.Api
                 "GET /dimensions": "settings of all dimensions of this collection. ?form=Name, ?type=Validation",
                 "GET /database": "stored data: collections with the number of documents. ?collection=Users - its documents as they are saved, for any user. &docID=1 - one document, &skip=100&take=100 - a part of a big collection, 100 documents by default",
                 "GET /sessions": "all user sessions: user, roles and the stack of opened forms with documents of their collections. ?session=olga - one session, ?documents=false - without documents",
+                "GET /profile": "events of the application (OnEventDimension, OnComputedDimension, OnOpenForm...) which were called by the last POST /start or POST /event: order, time, parameters, results. ?event=OnComputedDimension - one event, ?calls=true - also calls of methods like DocsWhere with results",
                 "GET /context": "user, roles, url tag, date and opened forms",
                 "POST /stop": "stop the process"
               },
@@ -232,6 +233,15 @@ namespace FractalPlatform.Sandbox.Api
                 return _sessions.Execute(
                     session,
                     x => x.GetContext());
+            }
+
+            if (IsRoute(request, "GET", "/profile"))
+            {
+                return _sessions.Execute(
+                    session,
+                    x => x.GetProfile(
+                        request.Query["event"],
+                        request.Query["calls"] == "true"));
             }
 
             if (IsRoute(request, "GET", "/sessions"))
