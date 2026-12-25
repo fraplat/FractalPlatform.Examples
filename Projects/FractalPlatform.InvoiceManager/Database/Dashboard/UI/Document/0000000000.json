@@ -1,4 +1,9 @@
 {
-  "Layout": "Dashboard",
-  "IsRawPage": true
+  "Style": "Save:false;Cancel:false",
+  "ReadOnly": true,
+  "Clients": { "ControlType": "Button" },
+  "NewClient": { "ControlType": "Button" },
+  "Invoices": { "ControlType": "Button" },
+  "NewInvoice": { "ControlType": "Button" },
+  "Logout": { "ControlType": "Button" }
 }

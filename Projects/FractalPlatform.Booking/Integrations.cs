@@ -13,7 +13,7 @@ namespace FractalPlatform.Booking
     {
         private class Settings
         {
-            public string IsTestMode { get; set; }
+            public bool IsTestMode { get; set; }
             public string SiteUrl { get; set; }
             public string Currency { get; set; }
             public string PaymentApiUrl { get; set; }
@@ -28,7 +28,7 @@ namespace FractalPlatform.Booking
             application.FirstDocOf("Config").SelectOne<Settings>();
 
         public static bool IsTestMode(BaseApplication application) =>
-            bool.TryParse(GetSettings(application).IsTestMode, out var isTestMode) && isTestMode;
+            GetSettings(application).IsTestMode;
 
         public static string GetCurrency(BaseApplication application) => GetSettings(application).Currency;
 

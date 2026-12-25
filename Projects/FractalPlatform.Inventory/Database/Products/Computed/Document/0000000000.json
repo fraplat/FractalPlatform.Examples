@@ -1,0 +1,4 @@
+{
+  "Stock": { "Formula": "@Stock" },
+  "IsLowStock": { "Formula": "@IsLowStock" }
+}

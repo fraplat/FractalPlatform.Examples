@@ -1,1 +1,1 @@
-{"Name":"Marco","Photo":"","WorkingHours":[{"DayOfWeek":"Monday","From":"09:00","To":"17:00"},{"DayOfWeek":"Tuesday","From":"09:00","To":"17:00"},{"DayOfWeek":"Wednesday","From":"09:00","To":"17:00"},{"DayOfWeek":"Thursday","From":"09:00","To":"17:00"},{"DayOfWeek":"Friday","From":"09:00","To":"17:00"}]}
+{"Name":"Marco","WorkingHours":[{"DayOfWeek":"Monday","From":9,"To":17},{"DayOfWeek":"Tuesday","From":9,"To":17},{"DayOfWeek":"Wednesday","From":9,"To":17},{"DayOfWeek":"Thursday","From":9,"To":17},{"DayOfWeek":"Friday","From":9,"To":17}]}

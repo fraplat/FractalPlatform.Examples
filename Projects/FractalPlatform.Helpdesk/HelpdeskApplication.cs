@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using FractalPlatform.Client.App;
 using FractalPlatform.Client.UI;
@@ -12,341 +11,116 @@ namespace FractalPlatform.Helpdesk
 {
     public class HelpdeskApplication : DashboardApplication
     {
-        private string _statusFilter = "All";
-        private uint _ticketID;
+        private static readonly List<string> _statuses = new() { "New", "InProgress", "Resolved", "Closed" };
 
-        private class TicketMessage
-        {
-            public string Author { get; set; }
-            public string Text { get; set; }
-            public string OnDate { get; set; }
-        }
-
-        private class Ticket
-        {
-            public string Number { get; set; }
-            public string Subject { get; set; }
-            public string Description { get; set; }
-            public string CreatedOn { get; set; }
-            public string Customer { get; set; }
-            public string AssignedTo { get; set; }
-            public string Priority { get; set; }
-            public string Status { get; set; }
-            public List<TicketMessage> Messages { get; set; }
-        }
-
-        #region Helpers
-
-        private string Role => DocsWhere("Users", "{'Name':@UserName}").Value("{'Role':$}");
-
-        private bool IsManager => !Context.User.IsGuest && Role == "Manager";
-
-        private bool IsAgent => !Context.User.IsGuest && Role == "Agent";
-
-        private bool IsCustomer => !Context.User.IsGuest && Role == "Customer";
-
-        private static string FormatDate(string value) =>
-            DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ?
-                date.ToString("dd MMM yyyy HH:mm", CultureInfo.InvariantCulture) : "-";
-
-        // Layout aliases print values as is, so user text is escaped here
-        private static string Html(string value) =>
-            (value ?? "").Replace("&", "&amp;")
-                         .Replace("<", "&lt;")
-                         .Replace(">", "&gt;")
-                         .Replace("\"", "&quot;")
-                         .Replace("'", "&#39;");
-
-        private static uint GetRowID(EventInfo info, string arrayName) =>
-            uint.Parse(info.Collection
-                           .GetWhere(info.AttrPath)
-                           .Value("{'" + arrayName + "':[{'ID':$}]}"));
-
-        private Collection AddNavigation(Collection page) =>
-            page.ExtendDocument(DQL("{'NavDashboard':@Dashboard,'NavTickets':'Tickets','Logout':'Logout','Me':@Me}",
-                                    IsManager ? "Dashboard" : null,
-                                    Html($"{Context.User.Name} ({Role})")));
-
-        #endregion
-
-        #region Tickets
-
-        private Ticket GetTicket(uint docID) => DocsWhere("Tickets", docID).SelectOne<Ticket>();
+        private bool _isNew;
 
         // Customer sees own tickets, agent sees assigned tickets, manager sees everything
-        private bool CanSee(Ticket ticket) =>
-            IsManager ||
-            IsAgent && ticket.AssignedTo == Context.User.Name ||
-            IsCustomer && ticket.Customer == Context.User.Name;
-
-        private List<(uint ID, Ticket Ticket)> GetTickets() =>
-            DocsOf("Tickets").GetDocIDs()
-                             .Select(x => (ID: x, Ticket: GetTicket(x)))
-                             .Where(x => CanSee(x.Ticket))
-                             .OrderByDescending(x => x.ID)
-                             .ToList();
-
-        private static object GetTicketRow((uint ID, Ticket Ticket) item) =>
-            new
-            {
-                ID = item.ID,
-                item.Ticket.Number,
-                Subject = Html(item.Ticket.Subject),
-                Customer = Html(item.Ticket.Customer),
-                Agent = GetAgentName(item.Ticket),
-                item.Ticket.Priority,
-                TicketStatus = item.Ticket.Status,
-                CreatedOn = FormatDate(item.Ticket.CreatedOn),
-                OpenTicket = "Open"
-            };
-
-        private static string GetAgentName(Ticket ticket) =>
-            string.IsNullOrEmpty(ticket.AssignedTo) ? "Not assigned" : Html(ticket.AssignedTo);
-
-        // Status moves only forward, Closed is available only after Resolved
-        private static string GetNextStatus(string status) =>
-            status switch
-            {
-                "New" => "InProgress",
-                "InProgress" => "Resolved",
-                "Resolved" => "Closed",
-                _ => null
-            };
-
-        private bool CanMoveStatus(Ticket ticket) =>
-            !IsCustomer && CanSee(ticket) && GetNextStatus(ticket.Status) != null;
-
-        private bool CanAssign(Ticket ticket) => IsManager && ticket.Status != "Closed";
-
-        private bool CanReply(Ticket ticket) => CanSee(ticket) && ticket.Status != "Closed";
-
-        #endregion
-
-        #region Screens
-
-        private bool Dashboard()
-        {
-            if (!IsManager)
-                return Tickets();
-
-            CloseAllForms();
-
-            var tickets = GetTickets();
-
-            bool IsUnassigned(Ticket ticket) => string.IsNullOrEmpty(ticket.AssignedTo) && ticket.Status != "Closed";
-
-            return AddNavigation(FirstDocOf("Dashboard").ToCollection().ExtendDocument(new
-            {
-                CountOpen = tickets.Count(x => x.Ticket.Status == "New"),
-                CountInProgress = tickets.Count(x => x.Ticket.Status == "InProgress"),
-                CountResolved = tickets.Count(x => x.Ticket.Status == "Resolved"),
-                CountUnassigned = tickets.Count(x => IsUnassigned(x.Ticket))
-            }
-            .ToJson()))
-            .MergeToArrayPath(tickets.Where(x => IsUnassigned(x.Ticket)).Select(GetTicketRow), "Rows")
-            .OpenForm();
-        }
-
         private bool Tickets()
         {
+            var tickets = Context.User.HasRole("Manager") ? DocsOf("Tickets") :
+                          Context.User.HasRole("Agent") ? DocsWhere("Tickets", "{'AssignedTo':@UserName}") :
+                                                          DocsWhere("Tickets", "{'Customer':@UserName}");
+
+            return tickets.Any() ? tickets.OpenForm() : MessageBox("There are no tickets yet.");
+        }
+
+        // A list behind a form does not see changes made by queries
+        private bool ReopenTickets()
+        {
             CloseAllForms();
-
-            var filters = new[] { "All", "New", "InProgress", "Resolved", "Closed" }
-                .Select(x => new
-                {
-                    SetFilter = x,
-                    Active = x == _statusFilter ? "active" : "inactive"
-                });
-
-            var rows = GetTickets().Where(x => _statusFilter == "All" || _statusFilter == x.Ticket.Status)
-                                   .Select(GetTicketRow);
-
-            return AddNavigation(new
-            {
-                AddTicket = IsCustomer ? "New ticket" : null
-            }
-            .ToCollection("TicketList"))
-            .MergeToArrayPath(filters, "Filters")
-            .MergeToArrayPath(rows, "Rows")
-            .SetUIDimension("{'Layout':'Tickets','IsRawPage':true}")
-            .OpenForm();
-        }
-
-        private bool OpenTicket(uint ticketID)
-        {
-            var ticket = GetTicket(ticketID);
-
-            if (!CanSee(ticket))
-                return AccessDenied();
-
-            CloseAllForms();
-
-            _ticketID = ticketID;
-
-            var messages = (ticket.Messages ?? new List<TicketMessage>()).Select(x => new
-            {
-                Author = Html(x.Author),
-                Text = Html(x.Text),
-                OnDate = FormatDate(x.OnDate)
-            });
-
-            return AddNavigation(FirstDocOf("TicketDetail").ToCollection().ExtendDocument(new
-            {
-                ticket.Number,
-                Subject = Html(ticket.Subject),
-                Description = Html(ticket.Description),
-                CreatedOn = FormatDate(ticket.CreatedOn),
-                Customer = Html(ticket.Customer),
-                AssignedTo = ticket.AssignedTo ?? "",
-                Agent = GetAgentName(ticket),
-                ticket.Priority,
-                TicketStatus = ticket.Status,
-                Assign = CanAssign(ticket) ? "Assign" : null,
-                SendReply = CanReply(ticket) ? "Send reply" : null,
-                NextStatus = !CanMoveStatus(ticket) ? null : ticket.Status switch
-                {
-                    "New" => "Start work",
-                    "InProgress" => "Mark as resolved",
-                    _ => "Close ticket"
-                }
-            }
-            .ToJson()))
-            .MergeToArrayPath(messages, "Conversation")
-            .OpenForm();
-        }
-
-        #endregion
-
-        #region Actions
-
-        private bool AccessDenied() => MessageBox("This action is not available.", "Access denied");
-
-        private bool AddTicket() =>
-            !IsCustomer ? AccessDenied() :
-                          CreateNewDocFor("NewTicket", "Tickets").OpenForm(onSave: result =>
-                          {
-                              DocsWhere("Tickets", result.TargetDocID).Update("{'Number':@Number}", $"T-{result.TargetDocID:0000}");
-
-                              OpenTicket(result.TargetDocID);
-                          });
-
-        private bool MoveStatus()
-        {
-            var ticket = GetTicket(_ticketID);
-
-            if (!CanMoveStatus(ticket))
-                return AccessDenied();
-
-            DocsWhere("Tickets", _ticketID).Update("{'Status':@Status}", GetNextStatus(ticket.Status));
-
-            return OpenTicket(_ticketID);
-        }
-
-        private bool Assign(EventInfo info)
-        {
-            var agent = info.FindFirstValue("AssignedTo");
-
-            if (string.IsNullOrEmpty(agent))
-                return MessageBox("Choose an agent first.", "Assign");
-
-            if (!CanAssign(GetTicket(_ticketID)) || !GetAgents().Contains(agent))
-                return AccessDenied();
-
-            DocsWhere("Tickets", _ticketID).Update("{'AssignedTo':@Agent}", agent);
-
-            return OpenTicket(_ticketID);
-        }
-
-        private bool SendReply(EventInfo info)
-        {
-            var text = info.FindFirstValue("Reply");
-
-            if (string.IsNullOrWhiteSpace(text))
-                return MessageBox("Write a reply first.", "Reply");
-
-            if (!CanReply(GetTicket(_ticketID)))
-                return AccessDenied();
-
-            DocsWhere("Tickets", _ticketID)
-                .Update("{'Messages':[Add,{'Author':@Author,'OnDate':@Date,'Text':@Text}]}",
-                        Context.User.Name,
-                        GetNowDate(),
-                        text);
-
-            return OpenTicket(_ticketID);
-        }
-
-        private bool SetFilter(EventInfo info)
-        {
-            _statusFilter = info.AttrValue.ToString();
+            OnLogin(null);
 
             return Tickets();
         }
 
+        private bool NewTicket()
+        {
+            _isNew = true;
+
+            return CreateNewDocFor("Tickets", "Tickets")
+                .SetDocument("{'Subject':'','Description':'','Priority':'Normal','Customer':@Customer,'CreatedOn':@Date,'AssignedTo':'','Status':'New'}",
+                             Context.User.Name,
+                             GetNowDate())
+                .ExtendUIDimension("{'AssignedTo':{'Visible':false},'Status':{'Visible':false}}")
+                .OpenForm(onClose: result => _isNew = false);
+        }
+
+        private bool Reply(uint ticketID) =>
+            FirstDocOf("NewReply").ToCollection().OpenForm(onSave: result =>
+            {
+                DocsWhere("Tickets", ticketID).Update("{'Messages':[Add,{'Author':@UserName,'OnDate':@Now,'Text':@Text}]}",
+                                                      result.FindFirstValue("Text"));
+                CloseForm(); // the ticket is opened again to show the reply
+                DocsWhere("Tickets", ticketID).OpenForm(onSave: x => ReopenTickets());
+            });
+
         public override bool OnEventDimension(EventInfo info) =>
             info.Action switch
             {
-                "OpenTicket" => OpenTicket(GetRowID(info, "Rows")),
-                "SetFilter"  => SetFilter(info),
-                "AddTicket"  => AddTicket(),
-                "NextStatus" => MoveStatus(),
-                "Assign"     => Assign(info),
-                "SendReply"  => SendReply(info),
+                "Tickets" => Tickets(),
+                "NewTicket" => NewTicket(),
+                "Reply" => Reply(info.DocID),
                 _ => base.OnEventDimension(info)
             };
 
-        #endregion
+        // While a new ticket is filled in, formulas get ID of the first stored one.
+        // While any user filters a list, info.Collection gives only found values, so the stored ticket is read
+        private string GetStatus(uint ticketID) =>
+            _isNew ? null : DocsWhere("Tickets", ticketID).Value("{'Status':$}");
 
-        #region Dimensions
+        private bool CanWrite(SecurityInfo info, Func<string, bool> rule)
+        {
+            if (info.OperationType == OperationType.Read)
+                return true;
 
-        private List<string> GetAgents() => DocsWhere("Users", "{'Role':'Agent'}").Values("{'Name':$}");
+            var status = GetStatus(info.DocID);
+
+            return string.IsNullOrEmpty(status) || rule(status); // no status: the ticket is being created
+        }
+
+        public override bool OnSecurityDimension(SecurityInfo info) =>
+            info.Variable switch
+            {
+                "CanEdit" => CanWrite(info, status => status == "New" && Context.User.HasRole("Customer")),
+                "CanAssign" => CanWrite(info, status => status != "Closed" && Context.User.HasRole("Manager")),
+                "CanMoveStatus" => CanWrite(info, status => !Context.User.HasRole("Customer")),
+                "CanReply" => GetStatus(info.DocID) != "Closed",
+                _ => base.OnSecurityDimension(info)
+            };
 
         public override List<string> OnEnumDimension(EnumInfo info) =>
             info.Variable switch
             {
-                "Agents" => GetAgents().Prepend("").ToList(),
+                "Agents" => DocsWhere("Users", "{'Roles':[Any,'Agent']}").Values("{'Name':$}").Prepend("").ToList(),
+                "NextStatuses" => _statuses.Skip(Math.Max(0, _statuses.IndexOf(GetStatus(info.DocID))))
+                                           .Take(2)
+                                           .ToList(),
                 _ => base.OnEnumDimension(info)
             };
 
-        #endregion
-
-        #region Login
-
-        private bool OpenLogin() =>
-            FirstDocOf("Login").ToCollection().OpenForm(onSave: result =>
+        public override object OnComputedDimension(ComputedInfo info) =>
+            info.Variable switch
             {
-                if (TryLogin(result.FindFirstValue("Name"), result.FindFirstValue("Password")))
-                {
-                    OpenStartPage();
-                }
-                else
-                {
-                    MessageBox("Wrong name or password.",
-                               "Sign in",
-                               MessageBoxButtonType.Ok,
-                               onClose: x => OpenLogin());
-                }
-            });
-
-        private bool OpenStartPage() =>
-            Context.UrlTag switch
-            {
-                "Tickets" => Tickets(),
-                _ => Dashboard()
+                "CountStatus" => DocsWhere("Tickets", "{'Status':@Status}", info.AttrPath.LastPath).Count(),
+                "CountUnassigned" => DocsWhere("Tickets", "{'AssignedTo':'','Status':Not('Closed')}").Count(),
+                "NoTagsOrQuotes" => !info.AttrValue.ToString().Any("<\"".Contains), // standard forms print values as is
+                "NoTags" => !info.AttrValue.ToString().Contains('<'),
+                _ => base.OnComputedDimension(info)
             };
+
+        public override void OnLogin(FormResult result) => FirstDocOf("Dashboard").OpenForm();
 
         public override void OnStart()
         {
             if (TryAutoLogin())
             {
-                OpenStartPage();
+                OnLogin(null);
             }
             else
             {
-                OpenLogin();
+                Login();
             }
         }
-
-        #endregion
     }
 }

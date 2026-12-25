@@ -1,0 +1,3 @@
+{
+  "Text": { "IsRequired": true, "MaxLen": 4000, "Formula": "@NoTags" }
+}

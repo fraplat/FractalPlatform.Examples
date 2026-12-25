@@ -1,0 +1,45 @@
+﻿body {
+    background-color: #f0faf8;
+    color: black;
+}
+
+input, button, select, textarea {
+    background-color: #f0faf8;
+    border-radius: 5px;
+    box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+    border: 1px solid #8be8c1;
+}
+
+.grbContent {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 auto;
+    border: 1px solid #8be8c1;
+    border-radius: 10px;
+    box-shadow: 1px 1px 5px rgba(0, 0, 0, 0.5);
+}
+
+.grbTopBorder {
+    
+}
+
+.grbBottomBorder {
+    
+}
+
+.gridTable {
+    box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+    border: 1px solid #8be8c1;
+}
+
+.gridHeaderRow {
+    background-color: #bfe3d5;
+}
+
+.gridSelectedRow {
+    background-color: #daedec;
+}
+
+.gridUnselectedRow {
+    background-color: #f0faf8;
+}

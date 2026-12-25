@@ -1,23 +1,8 @@
 {
-  "SKU": {
-    "Formula": "@UniqueSKU",
-    "IsRequired": true,
-    "MaxLen": 64
-  },
-  "Name": {
-    "Formula": "@UniqueProduct",
-    "IsRequired": true,
-    "MaxLen": 128
-  },
-  "Supplier": {
-    "IsRequired": true
-  },
-  "Price": {
-    "Formula": "@NotNegativeNumber",
-    "IsRequired": true
-  },
-  "MinStock": {
-    "Formula": "@NotNegativeNumber",
-    "IsRequired": true
-  }
+  "SKU": { "IsRequired": true, "IsUnique": true, "MaxLen": 64, "Formula": "@UniqueWithoutQuotes" },
+  "Name": { "IsRequired": true, "IsUnique": true, "MaxLen": 128, "Formula": "@UniqueWithoutQuotes" },
+  "Supplier": { "IsRequired": true },
+  "Unit": { "MaxLen": 16, "Formula": "@NoTagsOrQuotes" },
+  "Price": { "MinValue": 0 },
+  "MinStock": { "MinValue": 0 }
 }

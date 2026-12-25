@@ -1,0 +1,8 @@
+{
+  "Style": "Hide:Description,Messages,Reply",
+  "Description": { "ControlType": "RichTextBox", "Style": "HasLabel:true" },
+  "Customer": { "ReadOnly": true },
+  "CreatedOn": { "ReadOnly": true },
+  "Messages": [ { "ReadOnly": true, "Style": "Hide:Number;Add:false;Del:false" } ],
+  "Reply": { "ControlType": "Button" }
+}

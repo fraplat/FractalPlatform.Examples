@@ -1,7 +1,5 @@
 {
-  "Layout": "BarberForm",
-  "IsRawPage": true,
-  "WorkingHours": {
-    "Visible": false
-  }
+  "Style": "Hide:Number,WorkingHours,Remove",
+  "Photo": { "ControlType": "TextBox" },
+  "Remove": { "ControlType": "Button" }
 }

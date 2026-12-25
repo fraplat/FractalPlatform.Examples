@@ -1,0 +1,16 @@
+{
+  "ReadOnly": true,
+  "Style": "Hide:Number",
+  "Time": { "ControlType": "TextBox" },
+  "Status": { "ReadOnly": false },
+  "DepositPaid": { "ReadOnly": false },
+  "Message": { "Visible": false },
+  "PayDeposit": { "Visible": false },
+  "DurationMin": { "Visible": false },
+  "Currency": { "Visible": false },
+  "ReminderSent": { "Visible": false },
+  "CreatedOn": { "Visible": false },
+  "AccessKey": { "Visible": false },
+  "PaymentSession": { "Visible": false },
+  "PaymentUrl": { "Visible": false }
+}

@@ -1,0 +1,8 @@
+{
+  "InvoiceNo": { "Value": "" },
+  "LineItems": [ { "Amount": { "Value": 0 } } ],
+  "Total": { "Value": 0 },
+  "State": { "Value": "" },
+  "NextStatus": { "Value": "" },
+  "RemoveInvoice": { "Value": "Delete" }
+}

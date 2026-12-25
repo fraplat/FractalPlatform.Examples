@@ -1,0 +1,7 @@
+{
+  "New": { "Allow": { "Read": [ "Manager" ] } },
+  "InProgress": { "Allow": { "Read": [ "Manager" ] } },
+  "Resolved": { "Allow": { "Read": [ "Manager" ] } },
+  "Unassigned": { "Allow": { "Read": [ "Manager" ] } },
+  "NewTicket": { "Allow": { "Read": [ "Customer" ] } }
+}

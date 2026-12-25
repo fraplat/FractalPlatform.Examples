@@ -1,8 +1,0 @@
-{
-  "CreatedOn": {
-    "Formula": "@Now"
-  },
-  "Customer": {
-    "Formula": "@UserName"
-  }
-}

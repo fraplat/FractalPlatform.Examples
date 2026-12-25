@@ -1,8 +1,4 @@
 {
-  "Priority": {
-    "Value": "Medium"
-  },
-  "Status": {
-    "Value": "Todo"
-  }
+  "IsOverdue": { "Value": "" },
+  "Remove": { "Value": "Delete" }
 }

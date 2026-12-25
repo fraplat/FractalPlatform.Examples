@@ -1,0 +1,15 @@
+@Header.Partial
+
+<div class="step">
+    <h1>Book a visit</h1>
+    <p>Only free days and hours are offered. If there are none, go back and choose another barber.</p>
+    <table>
+        @Fields
+    </table>
+    <button class="go quiet" @PrevPageButton>Back</button>
+    <button class="go" @NextPageButton>Next</button>
+    <button class="go" @SavePageButton>Book</button>
+    <button class="go quiet" @CancelPageButton>Cancel</button>
+</div>
+
+@Footer.Partial

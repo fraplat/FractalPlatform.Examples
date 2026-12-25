@@ -1,0 +1,7 @@
+{
+  "Name": { "Index": 1 },
+  "DurationMin": { "Index": 2 },
+  "Price": { "Index": 3 },
+  "Deposit": { "Index": 4 },
+  "Remove": { "Index": 5 }
+}

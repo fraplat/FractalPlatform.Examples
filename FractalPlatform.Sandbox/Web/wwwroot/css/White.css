@@ -1,0 +1,33 @@
+﻿body {
+    background-color: #ffffff;
+    color: black;
+}
+
+input, button, select, textarea {
+    background-color: #ffffff;
+    color: black;
+}
+
+.grbTopBorder {
+    border-left: 2px solid black;
+    border-top: 2px solid black;
+    border-right: 2px solid black;
+}
+
+.grbBottomBorder {
+    border-left: 2px solid black;
+    border-bottom: 2px solid black;
+    border-right: 2px solid black;
+}
+
+.gridHeaderRow {
+    background-color: silver;
+}
+
+.gridSelectedRow {
+    background-color: silver;
+}
+
+.gridUnselectedRow {
+    background-color: #f2f8fb;
+}

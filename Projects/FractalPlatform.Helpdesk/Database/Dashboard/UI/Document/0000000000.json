@@ -1,4 +1,7 @@
 {
-  "Layout": "Dashboard",
-  "IsRawPage": true
+  "Style": "Save:false;Cancel:false",
+  "ReadOnly": true,
+  "Tickets": { "ControlType": "Button" },
+  "NewTicket": { "ControlType": "Button" },
+  "Logout": { "ControlType": "Button" }
 }

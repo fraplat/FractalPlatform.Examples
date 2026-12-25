@@ -1,1 +1,13 @@
-{"CountProducts":0,"CountLowStock":0,"StockValue":""}
+{
+  "ProductCount": 0,
+  "BelowMinimum": 0,
+  "StockValue": "",
+  "Products": "Products",
+  "LowStock": "Products below the minimum",
+  "NewProduct": "New product",
+  "Suppliers": "Suppliers",
+  "NewSupplier": "New supplier",
+  "Movements": "Stock movements",
+  "NewMovement": "New receipt or shipment",
+  "Report": "Export stock to Excel"
+}

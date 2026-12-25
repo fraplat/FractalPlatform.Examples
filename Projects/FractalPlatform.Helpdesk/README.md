@@ -1,18 +1,20 @@
 # Helpdesk
 
-Support tickets with a conversation.
+Support tickets with a conversation. All screens are standard forms.
 
-- **Dashboard**: counters and tickets without an agent.
-- **Tickets**: list with a filter by status.
-- **Ticket**: conversation, agent and status.
+- **Dashboard**: counters and buttons of the role.
+- **Tickets**: list with a search box, the number of a ticket is the number of its document.
+- **Ticket**: conversation, agent and status, button for a reply.
 
-Status goes only forward: New, InProgress, Resolved, Closed.
+Status goes only forward: New, InProgress, Resolved, Closed (StateMachine dimension).
 
 | Role | Can do |
 |------|--------|
 | Customer | creates tickets, sees and answers own tickets |
 | Agent | works with assigned tickets |
-| Manager | sees everything, assigns agents, has the dashboard |
+| Manager | sees everything, assigns agents |
+
+Who can change a field is in the Security dimension of `Tickets`, which tickets are listed is in `HelpdeskApplication.cs`.
 
 Demo users are in `Database/Users`. Replace their passwords before a real deployment.
 

@@ -1,1 +1,1 @@
-{"Number":"INV-0001","Client":"Anna Kovalenko","Date":"2025-11-03","DueDate":"2025-11-17","Status":"Paid","LineItems":[{"No":1,"Description":"Website design","Qty":1,"Price":1200,"Amount":1200},{"No":2,"Description":"Hosting, months","Qty":12,"Price":15.5,"Amount":186}],"Total":1386}
+{"Client":"Anna Kovalenko","Date":"2025-11-03","DueDate":"2025-11-17","Status":"Paid","LineItems":[{"Description":"Website design","Qty":1,"Price":1200},{"Description":"Hosting, months","Qty":12,"Price":15.5}]}

@@ -1,0 +1,17 @@
+{
+  "Subject": { "Index": 1 },
+  "Description": { "Index": 2 },
+  "Priority": { "Index": 3 },
+  "Customer": { "Index": 4 },
+  "CreatedOn": { "Index": 5 },
+  "AssignedTo": { "Index": 6 },
+  "Status": { "Index": 7 },
+  "Messages": [
+    {
+      "OnDate": { "Index": 8 },
+      "Author": { "Index": 9 },
+      "Text": { "Index": 10 }
+    }
+  ],
+  "Reply": { "Index": 11 }
+}

@@ -1,0 +1,5 @@
+{
+  "ProductCount": { "Formula": "@ProductCount" },
+  "BelowMinimum": { "Formula": "@BelowMinimum" },
+  "StockValue": { "Formula": "@StockValue" }
+}

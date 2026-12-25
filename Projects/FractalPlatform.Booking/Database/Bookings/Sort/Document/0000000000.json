@@ -1,0 +1,10 @@
+{
+  "Date": { "Index": 1, "Sort": { "Enabled": true, "IsAscending": true, "OrderNumber": 0 } },
+  "Time": { "Index": 2, "Sort": { "Enabled": true, "IsAscending": true, "OrderNumber": 1 } },
+  "Barber": { "Index": 3 },
+  "Service": { "Index": 4 },
+  "ClientName": { "Index": 5 },
+  "Phone": { "Index": 6 },
+  "Status": { "Index": 7 },
+  "DepositPaid": { "Index": 8 }
+}

@@ -1,0 +1,6 @@
+{
+  "Services": { "Allow": { "Read": [ "Owner" ] } },
+  "NewService": { "Allow": { "Read": [ "Owner" ] } },
+  "Barbers": { "Allow": { "Read": [ "Owner" ] } },
+  "NewBarber": { "Allow": { "Read": [ "Owner" ] } }
+}

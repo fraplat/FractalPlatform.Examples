@@ -1,6 +1,0 @@
-{
-  "Reply": {
-    "MaxLen": 4000,
-    "ValidateOnControl": "SendReply"
-  }
-}

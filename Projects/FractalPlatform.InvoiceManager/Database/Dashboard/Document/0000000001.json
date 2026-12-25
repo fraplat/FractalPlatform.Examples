@@ -1,1 +1,11 @@
-{"TotalSum":"","PaidSum":"","UnpaidSum":"","CountDraft":0,"CountSent":0,"CountPaid":0,"CountOverdue":0}
+{
+  "Draft": "",
+  "Sent": "",
+  "Overdue": "",
+  "Paid": "",
+  "Clients": "Clients",
+  "NewClient": "New client",
+  "Invoices": "Invoices",
+  "NewInvoice": "New invoice",
+  "Logout": "Sign out"
+}

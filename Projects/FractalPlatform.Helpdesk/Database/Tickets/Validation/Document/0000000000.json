@@ -1,0 +1,4 @@
+{
+  "Subject": { "IsRequired": true, "MinLen": 3, "MaxLen": 128, "Formula": "@NoTagsOrQuotes" },
+  "Description": { "IsRequired": true, "MinLen": 3, "MaxLen": 4000, "Formula": "@NoTags" }
+}

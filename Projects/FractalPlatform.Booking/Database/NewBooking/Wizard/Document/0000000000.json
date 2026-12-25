@@ -1,32 +1,8 @@
 {
-  "Service": {
-    "Page": 1,
-    "Layout": "BookingService",
-    "IsRawPage": true
-  },
-  "Barber": {
-    "Page": 2,
-    "Layout": "BookingBarber",
-    "IsRawPage": true
-  },
-  "Date": {
-    "Page": 3,
-    "Layout": "BookingDate",
-    "IsRawPage": true
-  },
-  "Time": {
-    "Page": 4,
-    "Layout": "BookingTime",
-    "IsRawPage": true
-  },
-  "ClientName": {
-    "Page": 5,
-    "Layout": "BookingContacts",
-    "IsRawPage": true
-  },
-  "Phone": {
-    "Page": 5,
-    "Layout": "BookingContacts",
-    "IsRawPage": true
-  }
+  "Service": { "Page": 1 },
+  "Barber": { "Page": 1 },
+  "Date": { "Page": 2 },
+  "Time": { "Page": 3 },
+  "Name": { "Page": 4 },
+  "Phone": { "Page": 4 }
 }

@@ -12,6 +12,8 @@ namespace FractalPlatform.Sandbox
 
 		public string UrlTag { get; set; }
 
+		public InterfaceType InterfaceType { get; set; } = InterfaceType.Win;
+
         public List<string> Assemblies { get; set; }
     }
 }

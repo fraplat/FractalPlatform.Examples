@@ -1,1 +1,1 @@
-{"Name":"Maria","Email":"maria@example.com","Password":"demo-manager","Role":"Manager"}
+{"Name":"Maria","Email":"maria@example.com","Password":"demo-manager","Roles": [ "Manager" ]}

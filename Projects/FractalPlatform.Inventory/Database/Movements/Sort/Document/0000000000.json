@@ -1,0 +1,7 @@
+{
+  "Date": { "Index": 1 },
+  "Product": { "Index": 2 },
+  "MovementType": { "Index": 3 },
+  "Quantity": { "Index": 4 },
+  "Comment": { "Index": 5 }
+}

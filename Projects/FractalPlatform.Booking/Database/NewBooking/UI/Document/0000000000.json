@@ -1,4 +1,10 @@
 {
-  "Layout": "BookingService",
-  "IsRawPage": true
+  "Layout": "Step",
+  "IsRawPage": true,
+  "Service": { "LayoutLocation": "Fields" },
+  "Barber": { "LayoutLocation": "Fields" },
+  "Date": { "LayoutLocation": "Fields" },
+  "Time": { "LayoutLocation": "Fields" },
+  "Name": { "LayoutLocation": "Fields" },
+  "Phone": { "LayoutLocation": "Fields" }
 }

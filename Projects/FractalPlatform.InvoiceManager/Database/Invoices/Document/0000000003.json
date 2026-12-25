@@ -1,1 +1,1 @@
-{"Number":"INV-0003","Client":"Eva Novak","Date":"2026-12-10","DueDate":"2030-01-10","Status":"Draft","LineItems":[{"No":1,"Description":"Support plan","Qty":3,"Price":250,"Amount":750}],"Total":750}
+{"Client":"Eva Novak","Date":"2026-12-10","DueDate":"2030-01-10","Status":"Draft","LineItems":[{"Description":"Support plan","Qty":3,"Price":250}]}

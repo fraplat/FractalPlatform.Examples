@@ -1,16 +1,12 @@
 {
-  "Layout": "InvoiceForm",
-  "IsRawPage": true,
-  "Number": {
-    "Visible": false
-  },
-  "Status": {
-    "Visible": false
-  },
-  "LineItems": {
-    "Visible": false
-  },
-  "Total": {
-    "Visible": false
-  }
+  "Style": "Hide:Number,LineItems,NextStatus,RemoveInvoice",
+  "InvoiceNo": { "ReadOnly": true },
+  "Date": { "ControlType": "Calendar" },
+  "DueDate": { "ControlType": "Calendar" },
+  "Status": { "Visible": false },
+  "State": { "ReadOnly": true },
+  "LineItems": [ { "Amount": { "ReadOnly": true } } ],
+  "Total": { "ReadOnly": true },
+  "NextStatus": { "ControlType": "Button" },
+  "RemoveInvoice": { "ControlType": "Button" }
 }

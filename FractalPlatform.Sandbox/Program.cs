@@ -4,10 +4,13 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
+using System.Windows.Forms;
 using FractalPlatform.Client.App;
+using FractalPlatform.Client.Sessions;
 using FractalPlatform.Common.Enums;
 using FractalPlatform.Database.Dimensions.Timer;
 using FractalPlatform.Database.Engine;
+using FractalPlatform.Sandbox.Web;
 using Newtonsoft.Json;
 
 namespace FractalPlatform.Sandbox
@@ -94,7 +97,9 @@ namespace FractalPlatform.Sandbox
             return FindResourcePath(assemblyName, appName) != null;
         }
 
-        static void RunTimers(BaseApplication app)
+        static void RunTimers(
+            BaseApplication app,
+            Func<bool> isRunning)
         {
             var dimensions = new List<TimerDimension>();
 
@@ -114,17 +119,84 @@ namespace FractalPlatform.Sandbox
                 {
                     Thread.Sleep(TimeSpan.FromSeconds(10));
 
-                    while (app.Context.FormFactory.HasForms)
+                    while (isRunning())
                     {
                         foreach (var dimension in dimensions)
                         {
-                            dimension.DoCalls(app.Context);
+                            lock (app.Instance) //web requests are handled in other threads
+                            {
+                                dimension.DoCalls(app.Context);
+                            }
                         }
 
                         Thread.Sleep(TimeSpan.FromSeconds(30));
                     }
                 });
             }
+        }
+
+        //FractalPlatform.Obfuscator can remove code of html rendering, then methods are "return null"
+        static void CheckRenderSupport()
+        {
+            var render = typeof(BaseRenderForm).GetMethod(nameof(BaseRenderForm.Render));
+
+            if (render.GetMethodBody().GetILAsByteArray().Length <= 2)
+            {
+                throw new InvalidOperationException("Web interface is not available: html rendering is removed from FractalPlatform.Client.dll in the Bin folder. Use a full build of the platform or set 'InterfaceType': 'Win' in appsettings.json.");
+            }
+        }
+
+        static void RunWeb(
+            Type type,
+            Options options,
+            string workingFolder,
+            string dbName,
+            string layoutsPath,
+            string filesPath)
+        {
+            CheckRenderSupport();
+
+            using var webFolder = new WebFolder(AppName, layoutsPath, filesPath);
+
+            Context.WebRootPath = webFolder.WebRootPath;
+            Context.InstanceName = "sandbox";
+            Context.InstancePath = string.Empty;
+            Context.InstanceUrl = string.Empty;
+
+            var app = (BaseApplication)Activator.CreateInstance(type);
+
+            var userSession = new UserSession { Application = app };
+
+            Console.WriteLine($"Init {AppName} application ...");
+
+            app.Init(userSession.SessionID,
+                     userSession.WindowID,
+                     workingFolder,
+                     null,
+                     null,
+                     userSession,
+                     new ServiceBus(),
+                     dbName);
+
+            app.Context.UrlTag = options.UrlTag;
+
+            using var server = new WebServer(new WebSessionManager(userSession), filesPath);
+
+            server.Start();
+
+            Console.WriteLine($"Start {AppName} application on {server.UrlAddress} ...");
+
+            var isRunning = true;
+
+            RunTimers(
+                app,
+                () => isRunning);
+
+            Application.EnableVisualStyles();
+
+            Application.Run(new WebForm(AppName, server.UrlAddress));
+
+            isRunning = false;
         }
 
         [STAThread]
@@ -186,6 +258,30 @@ namespace FractalPlatform.Sandbox
                     Context.WebRootPath = @$"{solutionPath}\Projects\{assemblyName}";
                 }
 
+                if (options.InterfaceType == InterfaceType.Web)
+                {
+                    var layoutsPath = $@"{Context.WebRootPath}\Layouts";
+                    var filesPath = $@"{Context.WebRootPath}\Files";
+
+                    if (assemblyName == "FractalPlatform.Examples") //one folder for all examples
+                    {
+                        layoutsPath = $@"{layoutsPath}\{AppName}";
+                        filesPath = $@"{filesPath}\{AppName}";
+                    }
+
+                    RunWeb(type,
+                           options,
+                           workingFolder,
+                           Directory.Exists(dbPath) ? dbName : null,
+                           layoutsPath,
+                           filesPath);
+
+                    Console.WriteLine("Application closed.");
+                    Console.ResetColor();
+
+                    return;
+                }
+
                 while (true)
                 {
                     var sessionID = Guid.NewGuid();
@@ -209,7 +305,9 @@ namespace FractalPlatform.Sandbox
                              serviceBus,
                              Directory.Exists(dbPath) ? dbName : null);
 
-                    RunTimers(app);
+                    RunTimers(
+                        app,
+                        () => app.Context.FormFactory.HasForms);
 
                     app.Context.UrlTag = options.UrlTag;
 

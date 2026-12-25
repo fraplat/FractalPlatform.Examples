@@ -1,11 +1,10 @@
 {
-  "Name": {
-    "Formula": "@UniqueBarber",
-    "IsRequired": true,
-    "MaxLen": 128
-  },
-  "Photo": {
-    "Formula": "@PhotoUrl",
-    "MaxLen": 512
-  }
+  "Name": { "IsRequired": true, "IsUnique": true, "MaxLen": 128, "Formula": "@UniqueBarberWithoutQuotes" },
+  "Photo": { "MaxLen": 512, "Formula": "@PhotoUrl" },
+  "WorkingHours": [
+    {
+      "From": { "MinValue": 0, "MaxValue": 24 },
+      "To": { "MinValue": 0, "MaxValue": 24 }
+    }
+  ]
 }

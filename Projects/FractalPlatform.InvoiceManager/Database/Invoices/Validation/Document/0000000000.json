@@ -1,14 +1,12 @@
 {
-  "Client": {
-    "IsRequired": true
-  },
-  "Date": {
-    "IsRequired": true,
-    "Type": "date"
-  },
-  "DueDate": {
-    "Formula": "@DueDate",
-    "IsRequired": true,
-    "Type": "date"
-  }
+  "Client": { "IsRequired": true },
+  "Date": { "IsRequired": true },
+  "DueDate": { "IsRequired": true, "Formula": "@DueDate" },
+  "LineItems": [
+    {
+      "Description": { "IsRequired": true, "MaxLen": 256, "Formula": "@NoTagsOrQuotes" },
+      "Qty": { "Formula": "@Positive" },
+      "Price": { "MinValue": 0 }
+    }
+  ]
 }

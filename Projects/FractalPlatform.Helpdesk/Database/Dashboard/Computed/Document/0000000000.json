@@ -1,0 +1,6 @@
+{
+  "New": { "Formula": "@CountStatus" },
+  "InProgress": { "Formula": "@CountStatus" },
+  "Resolved": { "Formula": "@CountStatus" },
+  "Unassigned": { "Formula": "@CountUnassigned" }
+}

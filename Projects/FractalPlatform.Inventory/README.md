@@ -1,13 +1,13 @@
 # Inventory
 
-Stock of a small warehouse.
+Stock of a small warehouse. No login, all screens are standard forms.
 
-- **Dashboard**: number of products, stock value, products below the minimum.
-- **Products**, **Suppliers**: lists and forms.
-- **Movements**: journal of receipts and shipments with filters. A shipment bigger than the stock is rejected.
-- **Report**: current stock with export to Excel.
+- **Dashboard**: number of products, products below the minimum, stock value.
+- **Products**, **Suppliers**: lists with a search box and forms.
+- **Stock movements**: read only journal of receipts and shipments. A shipment bigger than the stock is rejected.
+- **Export**: current stock as a CSV file for Excel.
 
-Stock is always recalculated from the journal of movements. `ExcelReport.cs` builds the .xlsx file.
+Stock is not stored: it is calculated from the journal of movements (Computed dimension). A new name of a product or a supplier is written to the documents which refer to it (Change dimension).
 
 # Run
 

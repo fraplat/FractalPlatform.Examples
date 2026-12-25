@@ -1,0 +1,4 @@
+{
+  "NewClient": { "Allow": { "Read": [ "Manager" ] } },
+  "NewInvoice": { "Allow": { "Read": [ "Manager" ] } }
+}

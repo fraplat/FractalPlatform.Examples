@@ -1,5 +1,3 @@
 {
-  "IsOverdue": {
-    "Formula": "@IsOverdue"
-  }
+  "IsOverdue": { "Formula": "@IsOverdue" }
 }

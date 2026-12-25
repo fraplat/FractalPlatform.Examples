@@ -1,0 +1,5 @@
+{
+  "Allow": { "Write": [ "Manager" ] },
+  "NewInvoice": { "Allow": { "Read": [ "Manager" ] } },
+  "RemoveClient": { "Formula": "CanRemoveClient" }
+}

@@ -1,0 +1,12 @@
+{
+  "Name": { "Index": 1 },
+  "Photo": { "Index": 2 },
+  "WorkingHours": [
+    {
+      "DayOfWeek": { "Index": 3 },
+      "From": { "Index": 4 },
+      "To": { "Index": 5 }
+    }
+  ],
+  "Remove": { "Index": 6 }
+}

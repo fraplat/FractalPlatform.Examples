@@ -1,0 +1,9 @@
+{
+  "Name": { "Index": 1 },
+  "Company": { "Index": 2 },
+  "Email": { "Index": 3 },
+  "Phone": { "Index": 4 },
+  "ClientInvoices": { "Index": 5 },
+  "NewInvoice": { "Index": 6 },
+  "RemoveClient": { "Index": 7 }
+}

@@ -1,0 +1,10 @@
+{
+  "SKU": { "Index": 1 },
+  "Name": { "Index": 2 },
+  "Supplier": { "Index": 3 },
+  "Unit": { "Index": 4 },
+  "Price": { "Index": 5 },
+  "MinStock": { "Index": 6 },
+  "Stock": { "Index": 7 },
+  "IsLowStock": { "Index": 8 }
+}

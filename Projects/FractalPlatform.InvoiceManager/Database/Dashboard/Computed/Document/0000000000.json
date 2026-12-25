@@ -1,0 +1,6 @@
+{
+  "Draft": { "Formula": "@SumByState" },
+  "Sent": { "Formula": "@SumByState" },
+  "Overdue": { "Formula": "@SumByState" },
+  "Paid": { "Formula": "@SumByState" }
+}

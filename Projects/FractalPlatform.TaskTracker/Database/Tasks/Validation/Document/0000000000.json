@@ -1,10 +1,4 @@
 {
-  "Title": {
-    "IsRequired": true,
-    "MinLen": 1,
-    "MaxLen": 256
-  },
-  "DueDate": {
-    "Type": "date"
-  }
+  "Title": { "IsRequired": true, "MaxLen": 256, "Formula": "@NoTagsOrQuotes" },
+  "DueDate": { "IsRequired": true }
 }

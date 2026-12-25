@@ -1,0 +1,18 @@
+{
+  "InvoiceNo": { "Index": 1 },
+  "Client": { "Index": 2 },
+  "Date": { "Index": 3 },
+  "DueDate": { "Index": 4 },
+  "State": { "Index": 5 },
+  "LineItems": [
+    {
+      "Description": { "Index": 6 },
+      "Qty": { "Index": 7 },
+      "Price": { "Index": 8 },
+      "Amount": { "Index": 9 }
+    }
+  ],
+  "Total": { "Index": 10 },
+  "NextStatus": { "Index": 11 },
+  "RemoveInvoice": { "Index": 12 }
+}

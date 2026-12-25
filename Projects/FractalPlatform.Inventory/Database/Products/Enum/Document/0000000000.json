@@ -1,8 +1,3 @@
 {
-  "Supplier": {
-    "Formula": "Suppliers"
-  },
-  "Unit": {
-    "Items": [ "pcs", "kg", "l", "m", "box" ]
-  }
+  "Supplier": { "Formula": "Suppliers" }
 }

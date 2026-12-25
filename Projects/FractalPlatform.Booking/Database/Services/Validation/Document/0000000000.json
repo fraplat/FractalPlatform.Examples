@@ -1,19 +1,6 @@
 {
-  "Name": {
-    "Formula": "@UniqueService",
-    "IsRequired": true,
-    "MaxLen": 128
-  },
-  "DurationMin": {
-    "Formula": "@Duration",
-    "IsRequired": true
-  },
-  "Price": {
-    "Formula": "@PositiveNumber",
-    "IsRequired": true
-  },
-  "Deposit": {
-    "Formula": "@PositiveNumber",
-    "IsRequired": true
-  }
+  "Name": { "IsRequired": true, "IsUnique": true, "MaxLen": 128, "Formula": "@UniqueWithoutQuotes" },
+  "DurationMin": { "MinValue": 5, "MaxValue": 600 },
+  "Price": { "MinValue": 1 },
+  "Deposit": { "MinValue": 1, "Formula": "@Deposit" }
 }

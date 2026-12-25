@@ -1,11 +1,11 @@
 # Task Tracker
 
-Personal list of tasks: one collection, two screens, no login.
+Personal list of tasks: one collection, no login, no own html.
 
-- **Tasks**: list with priority, due date and status, overdue tasks are highlighted, a task can be marked as done in one click.
-- **Task**: form to add and edit a task.
+- **Task Tracker**: list with priority, due date, status and the mark of overdue tasks, button for a new task.
+- **Task**: standard form to add, edit and delete a task. A task is closed by its status.
 
-`IsOverdue` is calculated by the Computed dimension, everything else is in `TaskTrackerApplication.cs`.
+Lists, order, checks and default values are dimensions of `Tasks`. The code opens forms and calculates `IsOverdue`.
 
 # Run
 

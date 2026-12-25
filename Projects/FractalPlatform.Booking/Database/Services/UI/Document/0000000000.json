@@ -1,4 +1,4 @@
 {
-  "Layout": "ServiceForm",
-  "IsRawPage": true
+  "Style": "Hide:Number,Remove",
+  "Remove": { "ControlType": "Button" }
 }

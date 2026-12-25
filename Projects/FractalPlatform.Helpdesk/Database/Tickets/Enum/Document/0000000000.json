@@ -1,0 +1,5 @@
+{
+  "AssignedTo": { "Formula": "Agents" },
+  "Priority": { "Items": [ "Low", "Normal", "High" ] },
+  "Status": { "Formula": "NextStatuses" }
+}

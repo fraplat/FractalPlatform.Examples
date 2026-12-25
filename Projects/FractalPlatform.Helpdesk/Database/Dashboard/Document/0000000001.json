@@ -1,1 +1,9 @@
-{"CountOpen":0,"CountInProgress":0,"CountResolved":0,"CountUnassigned":0}
+{
+  "New": 0,
+  "InProgress": 0,
+  "Resolved": 0,
+  "Unassigned": 0,
+  "Tickets": "Tickets",
+  "NewTicket": "New ticket",
+  "Logout": "Sign out"
+}

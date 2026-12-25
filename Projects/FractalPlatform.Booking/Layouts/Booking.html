@@ -1,0 +1,23 @@
+@Header.Partial
+
+<control attr="">
+    <div class="step">
+        <h1>@Message.Value</h1>
+        <dl>
+            <dt>Service</dt><dd>@Service.Value</dd>
+            <dt>Barber</dt><dd>@Barber.Value</dd>
+            <dt>Time</dt><dd>@Date.Value @Time.Value</dd>
+            <dt>Name</dt><dd>@ClientName.Value</dd>
+            <dt>Price</dt><dd>@Price.Value @Currency.Value</dd>
+            <dt>Deposit</dt><dd>@Deposit.Value @Currency.Value</dd>
+        </dl>
+        <control attr="PaymentUrl">
+            <a class="go" href="@Value">Pay the deposit</a>
+        </control>
+        <control attr="PayDeposit">
+            <a class="go" href="@ClickUrl">@Value</a>
+        </control>
+    </div>
+</control>
+
+@Footer.Partial

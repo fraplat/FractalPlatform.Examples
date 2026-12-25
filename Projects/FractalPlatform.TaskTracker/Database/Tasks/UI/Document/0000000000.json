@@ -1,4 +1,5 @@
 {
-  "Layout": "TaskForm",
-  "IsRawPage": true
+  "DueDate": { "ControlType": "Calendar" },
+  "IsOverdue": { "Visible": false },
+  "Remove": { "ControlType": "Button" }
 }

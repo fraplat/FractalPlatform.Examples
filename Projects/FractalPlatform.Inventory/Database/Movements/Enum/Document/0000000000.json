@@ -1,8 +1,4 @@
 {
-  "Product": {
-    "Formula": "Products"
-  },
-  "MovementType": {
-    "Items": [ "Receipt", "Shipment" ]
-  }
+  "Product": { "Formula": "Products" },
+  "MovementType": { "Items": [ "Receipt", "Shipment" ] }
 }

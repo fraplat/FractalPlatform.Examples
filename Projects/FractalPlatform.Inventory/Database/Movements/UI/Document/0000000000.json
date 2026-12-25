@@ -1,4 +1,4 @@
 {
-  "Layout": "MovementForm",
-  "IsRawPage": true
+  "Style": "Hide:Number",
+  "Date": { "ControlType": "Calendar" }
 }

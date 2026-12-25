@@ -1,0 +1,14 @@
+{
+  "Client": { "Formula": "CanWrite" },
+  "Date": { "Formula": "CanWrite" },
+  "DueDate": { "Formula": "CanWrite" },
+  "LineItems": [
+    {
+      "Description": { "Formula": "CanWrite" },
+      "Qty": { "Formula": "CanWrite" },
+      "Price": { "Formula": "CanWrite" }
+    }
+  ],
+  "NextStatus": { "Formula": "CanMoveStatus" },
+  "RemoveInvoice": { "Formula": "IsDraft" }
+}

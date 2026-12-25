@@ -1,4 +1,3 @@
 {
-  "Layout": "SupplierForm",
-  "IsRawPage": true
+  "Style": "Hide:Number"
 }

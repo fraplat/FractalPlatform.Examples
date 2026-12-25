@@ -29,7 +29,7 @@ namespace FractalPlatform.Sandbox
 		{
 			InitializeComponent();
 
-			this.Text = $"{domForm.Name} form | Ctrl+D deploy web application | Ctrl+P pull sources from Fractal Studio";
+			this.Text = $"{domForm.Name} form | {StudioCommands.Hint}";
 
 			DomForm = domForm;
 
@@ -314,143 +314,11 @@ namespace FractalPlatform.Sandbox
 			RefreshMainForm();
 		}
 
-		private void UnzipToFolder(Stream zipStream, string outputFolder)
-		{
-			using (var archive = new ZipArchive(zipStream, ZipArchiveMode.Read))
-			{
-				foreach (var entry in archive.Entries)
-				{
-					var filePath = $"{outputFolder}{entry.FullName}";
-
-					var directory = Path.GetDirectoryName(filePath);
-
-					if (!Directory.Exists(directory))
-						Directory.CreateDirectory(directory);
-
-					if (string.IsNullOrEmpty(entry.Name))
-						continue;
-
-					entry.ExtractToFile(filePath, overwrite: true);
-				}
-			}
-		}
-
-		private bool DownloadAndExtractFiles(string baseUrl,
-									string appName,
-									DownloadFileType fileType,
-									string deploymentKey,
-									ref bool isFilesNotExists)
-		{
-			var url = $"{baseUrl}/{appName}/DownloadFile/?fileType={fileType}";
-
-			using (var client = new HttpClient())
-			{
-				client.DefaultRequestHeaders.Add("DeploymentKey", deploymentKey);
-
-				using (var response = client.GetAsync(url).Result)
-				{
-					if (response.IsSuccessStatusCode)
-					{
-						// Read the content as a stream
-						using (var stream = response.Content.ReadAsStreamAsync().Result)
-						{
-							// Define the output folder
-							string directoryPath;
-							if (fileType == DownloadFileType.Database)
-							{
-								directoryPath = $@"{Utils.GetSolutionPath()}{Constants.Slash}Projects{Constants.Slash}FractalPlatform.{appName}{Constants.Slash}Database";
-							}
-							else if (fileType == DownloadFileType.Files)
-							{
-								directoryPath = $@"{Utils.GetSolutionPath()}{Constants.Slash}Projects{Constants.Slash}FractalPlatform.{appName}{Constants.Slash}Files";
-							}
-							else if (fileType == DownloadFileType.Layouts)
-							{
-								directoryPath = $@"{Utils.GetSolutionPath()}{Constants.Slash}Projects{Constants.Slash}FractalPlatform.{appName}{Constants.Slash}Layouts";
-							}
-							else if (fileType == DownloadFileType.Code)
-							{
-								directoryPath = $@"{Utils.GetSolutionPath()}{Constants.Slash}Projects{Constants.Slash}FractalPlatform.{appName}";
-							}
-							else
-							{
-								throw new BaseException(1245, $"File type {fileType} is not recognized.");
-							}
-
-							if (Directory.Exists(directoryPath))
-							{
-								UnzipToFolder(stream, directoryPath);
-							}
-							return true;
-						}
-					}
-					else
-					{
-						isFilesNotExists = (response.StatusCode == System.Net.HttpStatusCode.NotFound);
-
-						return false;
-					}
-				}
-			}
-		}
-
 		private void MainForm_KeyUp(object sender, KeyEventArgs e)
 		{
-			if (e.Control && e.KeyCode == Keys.D)
+			if (StudioCommands.IsCommand(e))
 			{
-#if DEBUG
-				var workingDirectory = @$"{Utils.GetSolutionPath()}\FractalPlatform.Deployment\bin\Debug\net11.0";
-#else
-                var workingDirectory = @$"{Utils.GetSolutionPath()}\FractalPlatform.Deployment\bin\Release\net11.0";
-#endif
-
-				using var proc = Process.Start(new ProcessStartInfo
-				{
-					UseShellExecute = true,
-					WorkingDirectory = workingDirectory,
-					FileName = "FractalPlatform.Deployment.exe",
-					Arguments = DomForm.Context.Application.Name
-				});
-
-				proc?.WaitForExit();
-
-				MessageBox.Show("Project deployed successfuly. Please click Refresh link in Fractal Studio.",
-								"Deploy project",
-								MessageBoxButtons.OK,
-								MessageBoxIcon.Information);
-			}
-			else if (e.Control && e.KeyCode == Keys.P)
-			{
-				var isFilesNotExists = false;
-
-				DownloadAndExtractFiles(Program.BaseUrl,
-										Program.AppName,
-										DownloadFileType.Database,
-										Program.DeploymentKey,
-										ref isFilesNotExists);
-
-				DownloadAndExtractFiles(Program.BaseUrl,
-										Program.AppName,
-										DownloadFileType.Layouts,
-										Program.DeploymentKey,
-										ref isFilesNotExists);
-
-				DownloadAndExtractFiles(Program.BaseUrl,
-										Program.AppName,
-										DownloadFileType.Files,
-										Program.DeploymentKey,
-										ref isFilesNotExists);
-
-				DownloadAndExtractFiles(Program.BaseUrl,
-										Program.AppName,
-										DownloadFileType.Code,
-										Program.DeploymentKey,
-										ref isFilesNotExists);
-
-				MessageBox.Show("Project updated successfuly.",
-								"Pull project from Fractal Studio",
-								MessageBoxButtons.OK,
-								MessageBoxIcon.Information);
+				StudioCommands.Execute(e.KeyCode);
 			}
 		}
 	}

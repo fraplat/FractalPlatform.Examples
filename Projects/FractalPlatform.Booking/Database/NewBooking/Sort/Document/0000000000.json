@@ -1,0 +1,8 @@
+{
+  "Service": { "Index": 1 },
+  "Barber": { "Index": 2 },
+  "Date": { "Index": 3 },
+  "Time": { "Index": 4 },
+  "Name": { "Index": 5 },
+  "Phone": { "Index": 6 }
+}

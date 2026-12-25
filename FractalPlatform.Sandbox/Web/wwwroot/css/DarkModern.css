@@ -1,0 +1,107 @@
+﻿body {
+    background-color: #101010;
+    color: #eeeeee;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 0;
+    padding: 0;
+}
+
+/* Универсальный стиль для интерактивных элементов */
+input, button, select, textarea {
+    background-color: #1a1a1a;
+    color: #eeeeee;
+    border: 1px solid #333;
+    border-radius: 6px;
+    padding: 6px 10px;
+    transition: all 0.2s ease;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+}
+
+    /* Эффекты наведения и фокуса */
+    input:focus, button:focus, select:focus, textarea:focus {
+        outline: none;
+        border-color: #4f8cc9;
+        box-shadow: 0 0 0 2px rgba(79, 140, 201, 0.4);
+    }
+
+/* Кнопки */
+button {
+    background-color: #2a2a2a;
+    cursor: pointer;
+}
+
+    button:hover {
+        background-color: #3a3a3a;
+        transform: translateY(-1px);
+        box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+
+/* Ссылки */
+a {
+    color: #4f8cc9;
+    text-decoration: none;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+    a:hover {
+        background-color: rgba(79, 140, 201, 0.2);
+        color: #6aa3d8;
+    }
+
+/* Select (дропдаун) */
+select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-color: #1a1a1a;
+    background-image: url("data:image/svg+xml;utf8,<svg fill='%23eeeeee' height='18' viewBox='0 0 24 24' width='18' xmlns='http://www.w3.org/2000/svg'><path d='M7 10l5 5 5-5z'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 16px;
+    padding-right: 30px;
+    cursor: pointer;
+}
+
+/* Границы */
+.grbTopBorder {
+    border-left: 1px solid #333;
+    border-top: 1px solid #333;
+    border-right: 1px solid #333;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+}
+
+.grbBottomBorder {
+    border-left: 1px solid #333;
+    border-bottom: 1px solid #333;
+    border-right: 1px solid #333;
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+}
+
+/* Табличные строки */
+.gridHeaderRow {
+    background-color: #202020;
+    color: #ffffff;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.gridSelectedRow {
+    background-color: #2a2a2a;
+    transition: background-color 0.3s ease;
+}
+
+.gridUnselectedRow {
+    background-color: #101010;
+    transition: background-color 0.3s ease;
+}
+
+    .gridSelectedRow:hover, .gridUnselectedRow:hover {
+        background-color: #1e1e1e;
+    }

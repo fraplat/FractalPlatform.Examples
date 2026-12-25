@@ -1,4 +1,12 @@
 {
-  "Layout": "Dashboard",
-  "IsRawPage": true
+  "Style": "Save:false;Cancel:false",
+  "ReadOnly": true,
+  "Products": { "ControlType": "Button" },
+  "LowStock": { "ControlType": "Button" },
+  "NewProduct": { "ControlType": "Button" },
+  "Suppliers": { "ControlType": "Button" },
+  "NewSupplier": { "ControlType": "Button" },
+  "Movements": { "ControlType": "Button" },
+  "NewMovement": { "ControlType": "Button" },
+  "Report": { "ControlType": "Button" }
 }

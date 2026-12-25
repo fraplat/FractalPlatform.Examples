@@ -1,0 +1,7 @@
+{
+  "InvoiceNo": { "Formula": "@InvoiceNo" },
+  "LineItems": [ { "Amount": { "Formula": "@Amount" } } ],
+  "Total": { "Formula": "@Total" },
+  "State": { "Formula": "@State" },
+  "NextStatus": { "Formula": "@NextStatus" }
+}

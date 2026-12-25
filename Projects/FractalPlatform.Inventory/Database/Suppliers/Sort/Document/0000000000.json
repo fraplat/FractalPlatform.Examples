@@ -1,0 +1,6 @@
+{
+  "Name": { "Index": 1 },
+  "ContactPerson": { "Index": 2 },
+  "Email": { "Index": 3 },
+  "Phone": { "Index": 4 }
+}

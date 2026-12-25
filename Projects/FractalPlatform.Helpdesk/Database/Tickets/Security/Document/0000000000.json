@@ -1,0 +1,8 @@
+{
+  "Subject": { "Formula": "CanEdit" },
+  "Description": { "Formula": "CanEdit" },
+  "Priority": { "Formula": "CanEdit" },
+  "AssignedTo": { "Formula": "CanAssign" },
+  "Status": { "Formula": "CanMoveStatus" },
+  "Reply": { "Formula": "CanReply" }
+}

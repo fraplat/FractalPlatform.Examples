@@ -1,4 +1,6 @@
 {
-  "Layout": "ClientForm",
-  "IsRawPage": true
+  "Style": "Hide:Number,ClientInvoices,NewInvoice,RemoveClient",
+  "ClientInvoices": { "ControlType": "Button" },
+  "NewInvoice": { "ControlType": "Button" },
+  "RemoveClient": { "ControlType": "Button" }
 }

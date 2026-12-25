@@ -1,16 +1,4 @@
     </div>
-    <script>
-        document.querySelectorAll('input[type=date]').forEach(function (i) {
-            i.value = (i.getAttribute('value') || '').slice(0, 10);
-        });
-        document.querySelectorAll('input[type=time]').forEach(function (i) {
-            i.value = ((i.getAttribute('value') || '').match(/\d\d:\d\d/) || [''])[0];
-        });
-        // single line fields are textareas, so quotes in a value do not cut it
-        document.querySelectorAll("textarea[rows='1']").forEach(function (i) {
-            i.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
-        });
-    </script>
     @EndForm
 </body>
 </html>

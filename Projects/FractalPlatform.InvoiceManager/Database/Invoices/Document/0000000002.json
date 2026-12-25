@@ -1,1 +1,1 @@
-{"Number":"INV-0002","Client":"John Miller","Date":"2025-11-20","DueDate":"2025-12-04","Status":"Sent","LineItems":[{"No":1,"Description":"Consulting, hours","Qty":8,"Price":90,"Amount":720}],"Total":720}
+{"Client":"John Miller","Date":"2025-11-20","DueDate":"2025-12-04","Status":"Sent","LineItems":[{"Description":"Consulting, hours","Qty":8,"Price":90}]}

@@ -1,14 +1,6 @@
 {
-  "Name": {
-    "Formula": "@UniqueClient",
-    "IsRequired": true,
-    "MaxLen": 128
-  },
-  "Email": {
-    "Formula": "@Email",
-    "MaxLen": 128
-  },
-  "Company": {
-    "MaxLen": 128
-  }
+  "Name": { "IsRequired": true, "IsUnique": true, "MaxLen": 128, "Formula": "@UniqueWithoutQuotes" },
+  "Company": { "MaxLen": 128, "Formula": "@NoTagsOrQuotes" },
+  "Email": { "MaxLen": 128, "Formula": "@NoTagsOrQuotes" },
+  "Phone": { "MaxLen": 32, "Formula": "@NoTagsOrQuotes" }
 }
