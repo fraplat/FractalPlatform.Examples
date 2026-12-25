@@ -156,14 +156,14 @@ namespace FractalPlatform.Sandbox
         {
             CheckRenderSupport();
 
-            using var webFolder = new WebFolder(AppName, layoutsPath, filesPath);
+            var app = (BaseApplication)Activator.CreateInstance(type);
+
+            using var webFolder = new WebFolder(app.Name, layoutsPath, filesPath);
 
             Context.WebRootPath = webFolder.WebRootPath;
             Context.InstanceName = "sandbox";
             Context.InstancePath = string.Empty;
             Context.InstanceUrl = string.Empty;
-
-            var app = (BaseApplication)Activator.CreateInstance(type);
 
             var userSession = new UserSession { Application = app };
 
@@ -180,7 +180,7 @@ namespace FractalPlatform.Sandbox
 
             app.Context.UrlTag = options.UrlTag;
 
-            using var server = new WebServer(new WebSessionManager(userSession), filesPath);
+            using var server = new WebServer(new WebSessionManager(userSession), app.Name, filesPath);
 
             server.Start();
 

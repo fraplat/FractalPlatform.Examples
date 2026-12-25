@@ -28,6 +28,7 @@ namespace FractalPlatform.Sandbox.Web
 
         public WebServer(
             WebSessionManager sessionManager,
+            string appName,
             string filesPath)
         {
             _sessionManager = sessionManager;
@@ -49,7 +50,7 @@ namespace FractalPlatform.Sandbox.Web
 
             UseFiles(Path.Combine(AppContext.BaseDirectory, "Web", "wwwroot"), string.Empty);
 
-            UseFiles(filesPath, "/files");
+            UseFiles(filesPath, $"/files/{appName}");
 
             _webApp.Run(HandleRequest);
         }
