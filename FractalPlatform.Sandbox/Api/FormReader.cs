@@ -3,6 +3,7 @@ using FractalPlatform.Client.UI.DOM.Controls;
 using FractalPlatform.Client.UI.DOM.Controls.Component;
 using FractalPlatform.Client.UI.DOM.Controls.Grid;
 using FractalPlatform.Common.Enums;
+using FractalPlatform.Database.Dimensions.Filter;
 using FractalPlatform.Database.Engine;
 using FractalPlatform.Database.Storages;
 using Newtonsoft.Json;
@@ -380,21 +381,53 @@ namespace FractalPlatform.Sandbox.Api
             }));
         }
 
+        public static JObject ReadFormState(
+            DOMForm form,
+            bool isDocumentsIncluded)
+        {
+            var result = new JObject
+            {
+                ["name"] = form.Name,
+                ["docID"] = form.IsAllDocs ? null : form.DocID,
+                ["isList"] = form.IsAllDocs
+            };
+
+            AddNotEmpty(result, "filter", form.Filter);
+
+            if (isDocumentsIncluded)
+            {
+                result.Merge(ReadDocuments(form));
+
+                result.Remove("form"); //the same as name
+            }
+            else
+            {
+                result["collection"] = form.Collection.Name;
+
+                AddNotEmpty(result, "parentPath", form.ParentKey.IsEmpty ? null : form.ParentKey.ToString());
+            }
+
+            return result;
+        }
+
         public static JObject ReadDocuments(DOMForm form)
         {
             var context = form.Context;
 
-            var docIDs = form.IsAllDocs ?
-                            form.Collection.GetAll(context).GetDocIDs() :
-                            new[] { form.DocID };
-
-            var documents = docIDs.Select(docID => new JObject
+            JArray read()
             {
-                ["docID"] = docID,
-                ["document"] = ParseJson(form.Collection.DocumentStorage.ToJson(
-                    context,
-                    docID))
-            });
+                var docIDs = form.IsAllDocs ?
+                                form.Collection.GetAll(context).GetDocIDs() :
+                                new[] { form.DocID };
+
+                return new JArray(docIDs.Select(docID => new JObject
+                {
+                    ["docID"] = docID,
+                    ["document"] = ParseJson(form.Collection.DocumentStorage.ToJson(
+                        context,
+                        docID))
+                }));
+            }
 
             var result = new JObject
             {
@@ -404,9 +437,47 @@ namespace FractalPlatform.Sandbox.Api
 
             AddNotEmpty(result, "parentPath", form.ParentKey.IsEmpty ? null : form.ParentKey.ToString());
 
-            result["documents"] = new JArray(documents);
+            result["documents"] = ReadWithoutFilter(
+                form,
+                read);
 
             return result;
+        }
+
+        //filter of a list cuts attributes which do not match, so documents would look broken
+        private static JArray ReadWithoutFilter(
+            DOMForm form,
+            Func<JArray> read)
+        {
+            var dimension = form.Collection.GetDimension(DimensionType.Filter);
+
+            if (dimension?.GetState() is not FilterState state || string.IsNullOrEmpty(state.Filter))
+            {
+                return read();
+            }
+
+            var context = form.Context;
+
+            var dimensionStates = context.DimensionStates;
+
+            var emptyState = state.Clone();
+
+            emptyState.Filter = null;
+
+            try
+            {
+                dimension.SetState(emptyState);
+
+                context.DimensionStates = new DimensionStates();
+
+                return read();
+            }
+            finally
+            {
+                dimension.SetState(state);
+
+                context.DimensionStates = dimensionStates;
+            }
         }
 
         public static JObject ReadDimensions(
@@ -454,7 +525,7 @@ namespace FractalPlatform.Sandbox.Api
                         Constants.BASE_DOC_ID));
         }
 
-        private static JToken ParseJson(string json)
+        public static JToken ParseJson(string json)
         {
             if (json == null)
             {

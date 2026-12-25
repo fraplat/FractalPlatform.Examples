@@ -29,61 +29,88 @@ namespace FractalPlatform.Sandbox.Api
 
         private static readonly string[] _formEvents = { "save", "update", "refresh", "cancel", "nextPage", "prevPage", "page", "filter", "language", "theme" };
 
-        private readonly object _lock = new object();
+        private readonly string _name;
 
-        private readonly Func<StartRequest, FractalPlatformInstance, UserSession> _createSession;
+        private readonly HeadlessSession _session;
 
-        private HeadlessSession _session;
+        public DateTime CreatedOn => _session.UserSession.OnCreatedDate;
 
-        public BaseApplication Application => _session?.UserSession.Application;
-
-        /// <param name="createSession">Creates an application on the given database, null is a request for a fresh copy</param>
-        public ApiSession(Func<StartRequest, FractalPlatformInstance, UserSession> createSession)
+        public ApiSession(
+            string name,
+            UserSession userSession)
         {
-            _createSession = createSession;
+            _name = name;
+
+            _session = new HeadlessSession(userSession);
+        }
+
+        public JObject Start()
+        {
+            return Execute(x =>
+            {
+                x.Application.Start();
+
+                return false;
+            });
         }
 
         /// <summary>
-        /// Opens the application like a new visitor: new instance of the application, user is a guest.
+        /// Reads the user and all opened forms, nothing is refreshed or changed.
         /// </summary>
-        public JObject Start(StartRequest request)
+        public JObject ReadState(bool isDocumentsIncluded)
         {
-            lock (_lock)
+            //context of this session is set before its user is read
+            return _session.Read(
+                null,
+                () => ReadState(
+                    _session.UserSession,
+                    isDocumentsIncluded));
+        }
+
+        private JObject ReadState(
+            UserSession userSession,
+            bool isDocumentsIncluded)
+        {
+            var forms = userSession.ActiveForms
+                                   .Select(x => x.ActiveForm)
+                                   .Select(form => _session.Read(
+                                       form,
+                                       () => FormReader.ReadFormState(
+                                           form,
+                                           isDocumentsIncluded)));
+
+            var user = userSession.Context.User;
+
+            return new JObject
             {
-                var userSession = _createSession(
-                    request,
-                    request.ResetDatabase ? null : Application?.Instance);
-
-                _session = new HeadlessSession(userSession);
-
-                return Execute(x =>
-                {
-                    x.Application.Start();
-
-                    return false;
-                });
-            }
+                ["session"] = _name,
+                ["sessionID"] = userSession.SessionID,
+                ["createdOn"] = CreatedOn.ToString("s", CultureInfo.InvariantCulture),
+                ["lastAccessTime"] = userSession.LastAccessTime.ToString("s", CultureInfo.InvariantCulture),
+                ["user"] = user.Name,
+                ["roles"] = new JArray(user.Roles ?? new List<string>()),
+                ["urlTag"] = userSession.Context.UrlTag,
+                ["activeForm"] = userSession.HasForms ? userSession.ActiveForm.Name : null,
+                ["forms"] = new JArray(forms)
+            };
         }
 
         public JObject GetForm(
             string formName,
             bool isHiddenIncluded)
         {
-            lock (_lock)
+            //only the active form is refreshed, forms below it wait until they are active again
+            if (formName == null && _session.UserSession.HasForms)
             {
-                //only the active form is refreshed, forms below it wait until they are active again
-                if (formName == null && _session.UserSession.HasForms)
-                {
-                    return Execute(
-                        x => false,
-                        isHiddenIncluded);
-                }
-
-                return CreateResult(
-                    FindForm(formName),
-                    null,
+                return Execute(
+                    x => false,
                     isHiddenIncluded);
             }
+
+            return CreateResult(
+                FindForm(formName),
+                null,
+                isHiddenIncluded);
         }
 
         public JObject GetDocuments(string formName) => ReadForm(
@@ -98,70 +125,80 @@ namespace FractalPlatform.Sandbox.Api
                     form,
                     type));
 
+        /// <param name="collection">Null returns the list of collections</param>
+        public JObject GetDatabase(
+            string collection,
+            uint? docID,
+            int skip,
+            int? take)
+        {
+            return _session.Read(
+                null,
+                () => collection == null ?
+                        DatabaseReader.ReadCollections(_session.UserSession.Context) :
+                        DatabaseReader.ReadDocuments(
+                            _session.UserSession.Context,
+                            collection,
+                            docID,
+                            skip,
+                            take));
+        }
+
         public JObject GetContext()
         {
-            lock (_lock)
-            {
-                return _session.Read(
-                    null,
-                    () => ReadContext(_session.UserSession));
-            }
+            return _session.Read(
+                null,
+                () => ReadContext(_session.UserSession));
         }
 
         public JObject Raise(EventRequest request)
         {
-            lock (_lock)
+            var eventName = _controlEvents.Concat(_formEvents)
+                                          .FirstOrDefault(x => x.Equals(request.Event, StringComparison.OrdinalIgnoreCase));
+
+            if (eventName == null)
             {
-                var eventName = _controlEvents.Concat(_formEvents)
-                                              .FirstOrDefault(x => x.Equals(request.Event, StringComparison.OrdinalIgnoreCase));
-
-                if (eventName == null)
-                {
-                    throw new ApiException($"Unknown event '{request.Event}'. Events of a control: {string.Join(", ", _controlEvents)}. Events of a form: {string.Join(", ", _formEvents)}.");
-                }
-
-                var form = FindForm(request.Form);
-
-                if (request.Files.Count + request.Values.Count > 0 && !_valuesEvents.Contains(eventName))
-                {
-                    throw new ApiException($"Event '{eventName}' does not post values. They are posted by: {string.Join(", ", _valuesEvents)}.");
-                }
-
-                //names are checked before the event, the platform ignores unknown ones
-                var action = _session.Read(
-                    form,
-                    () => CreateAction(
-                        form,
-                        eventName,
-                        request));
-
-                return Execute(userSession =>
-                {
-                    if (request.Form != null) //like a browser: forms above are closed
-                    {
-                        userSession.EnsureForm(
-                            form.Name,
-                            null,
-                            null);
-                    }
-
-                    return action();
-                });
+                throw new ApiException($"Unknown event '{request.Event}'. Events of a control: {string.Join(", ", _controlEvents)}. Events of a form: {string.Join(", ", _formEvents)}.");
             }
+
+            var form = FindForm(request.Form);
+
+            if (request.Files.Count + request.Values.Count > 0 && !_valuesEvents.Contains(eventName))
+            {
+                throw new ApiException($"Event '{eventName}' does not post values. They are posted by: {string.Join(", ", _valuesEvents)}.");
+            }
+
+            //names are checked before the event, the platform ignores unknown ones
+            var action = _session.Read(
+                form,
+                () => CreateAction(
+                    form,
+                    eventName,
+                    request));
+
+            return Execute(userSession =>
+            {
+                if (request.Form != null) //like a browser: forms above are closed
+                {
+                    userSession.EnsureForm(
+                        form.Name,
+                        null,
+                        null);
+                }
+
+                return action();
+            });
         }
 
         private JObject ReadForm(
             string formName,
             Func<DOMForm, JObject> func)
         {
-            lock (_lock)
-            {
-                var form = FindForm(formName);
+            var form = FindForm(formName);
 
-                return _session.Read(
-                    form,
-                    () => func(form));
-            }
+            return _session.Read(
+                form,
+                () => func(form));
         }
 
         private JObject Execute(
@@ -169,6 +206,8 @@ namespace FractalPlatform.Sandbox.Api
             bool isHiddenIncluded = false)
         {
             JObject error = null;
+
+            _session.UserSession.LastAccessTime = DateTime.Now;
 
             try
             {
@@ -227,6 +266,7 @@ namespace FractalPlatform.Sandbox.Api
                     var result = new JObject
                     {
                         ["ok"] = error == null && !hasErrors,
+                        ["session"] = _name,
                         ["user"] = userSession.Context.User.Name,
                         ["openForms"] = new JArray(userSession.ActiveForms.Select(x => x.ActiveForm.Name))
                     };
@@ -592,7 +632,7 @@ namespace FractalPlatform.Sandbox.Api
             return result;
         }
 
-        private static JObject ReadContext(UserSession userSession)
+        private JObject ReadContext(UserSession userSession)
         {
             var context = userSession.Context;
 
@@ -603,6 +643,7 @@ namespace FractalPlatform.Sandbox.Api
             return new JObject
             {
                 ["application"] = userSession.Application.Name,
+                ["session"] = _name,
                 ["user"] = new JObject
                 {
                     ["userID"] = user.UserID,

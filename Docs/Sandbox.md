@@ -62,7 +62,7 @@ After a change of code, documents or dimensions: `POST /stop`, build, start agai
 - `DOMForm` is a form with controls in memory. WinForms and html pages are drawn from it. In `None` mode nothing is drawn, the API works with `DOMForm` directly.
 - Events go through the same code as clicks in a browser. Validation, Security, Enum, Computed and `OnEventDimension` work as in the real interface.
 - Forms are a stack. An event is raised on the active form, the top one. `save` and `cancel` close it, the form below becomes active.
-- There is one user session. `POST /start` opens a new one: new instance of the application, user is `Guest`.
+- A user session is one user with a stack of opened forms, like a window of a browser. Sandbox starts with the session `main`, others are opened by `POST /start` with a name, see [several users](#several-users). All sessions work with one database.
 - **The database is a temporary copy**, documents of the project are never changed. It is deleted when Sandbox stops.
 - **Files are not copied.** An uploaded file is written to the `Files` folder of the project. Delete it after the test.
 - **External services are real.** `REST` calls of the application, for example a payment or an SMS, are sent. Leave their keys empty in `Config`.
@@ -73,13 +73,17 @@ After a change of code, documents or dimensions: `POST /stop`, build, start agai
 | Request | What it does |
 |---------|--------------|
 | `GET /` | Short help as JSON |
-| `POST /start` | Opens the application as a new guest. All fields are optional: `tag` - the part after `?tag=`, `now` - date for `GetNowDate()`, `resetDatabase` - `true` takes a fresh copy of the database, otherwise data of the previous steps stay |
+| `POST /start` | Opens the application as a new guest. All fields are optional: `tag` - the part after `?tag=`, `now` - date for `GetNowDate()`, `resetDatabase` - `true` takes a fresh copy of the database and closes all other sessions, otherwise data of the previous steps stay, `session` - name of the session, `main` by default. An opened session with this name is replaced |
 | `GET /form` | The active form. `?form=Name` - another opened form, `?hidden=true` - also controls which the user can not see |
 | `POST /event` | Raises an event, returns the form which is active after it |
 | `GET /document` | JSON documents of the collection which is the source of the form. `?form=Name` |
 | `GET /dimensions` | All dimensions of this collection. `?form=Name`, `?type=Validation` returns one |
+| `GET /database` | Stored data: all collections. `?collection=Tickets` returns saved documents of one collection, `&docID=1` one document, `&skip=100&take=100` a part of a big collection |
+| `GET /sessions` | All user sessions with their stacks of forms. `?session=olga` returns one, `?documents=false` is a short answer without documents |
 | `GET /context` | User, roles, URL tag, date, opened forms |
 | `POST /stop` | Stops the process |
+
+To work with another session add `"session":"olga"` to the body of `POST /event`, and `?session=olga` to `/form`, `/document`, `/dimensions`, `/database` and `/context`. Without it the session `main` is used.
 
 `POST` needs the header `Content-Type: application/json`. The body can be `{}`.
 
@@ -99,6 +103,7 @@ A 500 is not always a bug: a write to a read only control also answers this way.
 ```json
 {
   "ok": true,
+  "session": "main",
   "user": "Guest",
   "openForms": [ "TaskTracker", "Tasks" ],
   "form": {
@@ -116,6 +121,7 @@ A 500 is not always a bug: a write to a read only control also answers this way.
 
 | Field | Meaning |
 |-------|---------|
+| `session` | Name of the user session |
 | `openForms` | The stack of forms, the last one is active |
 | `form` | `null` when the application closed all forms |
 | `form.events` | Events of the form which are available now, `text` is the caption of the button |
@@ -195,7 +201,45 @@ A file goes to a control of the type `UploadFile`:
 { "form": "Bookings", "collection": "Bookings", "documents": [ { "docID": 3, "document": { "Status": "Paid", "DepositPaid": true, "Deposit": 10 } } ] }
 ```
 
-It is the collection of the form in memory. For a page built with `ToCollection` it is the page object, not a stored document. After `change` it has values which are not saved yet. To check that data are really saved, open the document again.
+It is the collection of the form in memory. For a page built with `ToCollection` it is the page object, not a stored document. After `change` it has values which are not saved yet. To check what is saved, use `/database`. Documents of a list are returned in full, also those which are hidden by its filter.
+
+**`/database`** returns what is stored in the database of Sandbox (the temporary copy). It works without opened forms and for any user:
+
+```json
+{ "database": "Database", "collections": [ { "name": "Tickets", "documents": 3, "dimensions": [ "UI", "Security", "Validation" ] } ] }
+```
+
+`/database?collection=Tickets&docID=3`:
+
+```json
+{ "collection": "Tickets", "total": 3, "documents": [ { "docID": 3, "document": { "Subject": "Delivery address", "Status": "New" } } ] }
+```
+
+- Security, a filter and a page of the opened list do not hide anything here, so passwords of demo users are visible too.
+- Values are as they are stored: Computed values which are not saved and values which are not saved yet are absent.
+- Without `take` it returns 100 documents, `total` is the number of all documents.
+- It only reads. Change data by events of the application, or take a fresh copy with `resetDatabase`.
+
+**`/sessions`** shows what all users have opened now. Each form of the stack is its collection, the last form is active:
+
+```json
+{
+  "total": 2,
+  "sessions": [
+    { "session": "main", "user": "Guest", "roles": [], "activeForm": "Login", "forms": [ { "name": "Login", "docID": 1, "isList": false, "collection": "Login", "documents": [] } ] },
+    {
+      "session": "ivan", "user": "Ivan", "roles": [ "Agent" ], "activeForm": "Tickets",
+      "createdOn": "2026-12-25T20:07:10", "lastAccessTime": "2026-12-25T20:07:11",
+      "forms": [
+        { "name": "Dashboard", "docID": 1, "isList": false, "collection": "Dashboard", "documents": [] },
+        { "name": "Tickets", "docID": 1, "isList": false, "collection": "Tickets", "documents": [ { "docID": 1, "document": { "Status": "InProgress" } } ] }
+      ]
+    }
+  ]
+}
+```
+
+The example is shortened. `documents` are the same as in `/document?form=Name`: values in memory, with changes which are not saved yet. Forms are not refreshed by this request, so they are as the users see them now. `filter` and `parentPath` are added when the form has them.
 
 **`/dimensions`** returns settings which are active for the form, together with those added from C# by `ExtendUIDimension` and similar methods:
 
@@ -240,6 +284,23 @@ Take `index` from the last answer: a filter, a sort or another page changes it. 
 
 Only controls of the current step are on the form. `save` appears in `events` on the last step.
 
+### Several users
+
+Open a session for every user, they work at the same time on one database:
+
+```json
+POST /start {"session":"olga"}
+POST /event {"session":"olga","event":"save","values":{"Name":"Olga","Password":"demo-olga"}}
+POST /start {"session":"ivan"}
+POST /event {"session":"ivan","event":"save","values":{"Name":"Ivan","Password":"demo-ivan"}}
+GET  /sessions?documents=false
+```
+
+- Check that a filter, an opened document and rights of one user do not change forms of another one.
+- An opened list does not read changes of other users by itself. Close it and open it again, as a user does.
+- A session lives until `resetDatabase` or the end of the process, also when all its forms are closed.
+- `now` is set for one session only.
+
 ### Date
 
 ```json
@@ -257,14 +318,14 @@ Only controls of the current step are on the form. `save` appears in `events` on
 Start each scenario with `{"resetDatabase":true}`, then scenarios do not depend on each other.
 
 - [ ] Every button of every form opens what it should, no answer has the status 500.
-- [ ] A new document is saved and is in the list after it.
+- [ ] A new document is saved: it is in the list and in `/database` with right values, in the right collection.
 - [ ] Every Validation refuses a wrong value: `ok` is `false`, the text of the error is clear.
 - [ ] Text with `<` and `"` is refused.
 - [ ] Every role: what is on the form and what is not. An event on a hidden or read only control is refused.
-- [ ] A user can not open a document of another user.
+- [ ] A user can not open a document of another user. Check it with two sessions.
 - [ ] Every status has only allowed next statuses in `items`.
 - [ ] Calculated values are right after `save`.
-- [ ] Yes and No of every confirmation.
+- [ ] Yes and No of every confirmation. After a deletion the document is not in `/database`, and documents which refer to it are consistent.
 - [ ] Pages by a link: right tag, wrong tag, no tag.
 
 In the report name the scenarios which were run, their results and what was not checked.
@@ -278,7 +339,7 @@ In the report name the scenarios which were run, their results and what was not 
 | `Control 'X' is not found on the form 'Y'` | Another form is active: compare `openForms`. Or the control is hidden by Security or by `Visible` |
 | `ER-1024 'x' control is read only` | Security, `ReadOnly` in UI, or a calculated value |
 | `Save button is not visible` and similar | The event is not in `form.events` |
-| `ER-1004 X event action not found` | `OnEventDimension` does not have a case for this attribute. In a browser it is an error only if the html has a link for it |
+| `ER-1004 X event action not found` | `OnEventDimension` does not have a case for this attribute. In a browser it is an error only if the html has a link for it. The event `change` also needs such a case, without it use `save` with `values` |
 | `EnumError: Cannot update ''x'' value` | The value is not in `items` |
 | `Application does not have opened forms` | The application closed its last form or `OnStart` failed. `POST /start` returns the error |
 | `POST needs the header 'Content-Type: application/json'` | `curl -d` sends another type without `-H` |
@@ -288,5 +349,6 @@ In the report name the scenarios which were run, their results and what was not 
 
 - **Html.** Files of `Layouts/` are not rendered, so an error in `@Name.Value`, a broken page and styles are not visible. Start `--InterfaceType=Web` for them and look at `http://127.0.0.1:8123`.
 - **Which attributes are links in a layout.** The API lets you click any attribute of a form with a layout, even if the html has no link for it.
-- **Several users at the same time.** There is one session.
+- **Load.** Requests of all sessions are executed one by one, so races of parallel requests are not visible.
+- **Messages between applications.** `SendMessage` returns `false` in Sandbox.
 - **Deployment.** Forbidden text in `.cs` files (rule 5 of `AGENTS.md`) is checked by the server only.

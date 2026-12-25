@@ -5,7 +5,7 @@ using FractalPlatform.Database.Engine.Info;
 namespace FractalPlatform.Sandbox
 {
     /// <summary>
-    /// Sandbox runs one application, so there are no other sessions to share a database or messages with.
+    /// Sandbox runs one application, so there are no other applications to share a database or messages with.
     /// </summary>
     public class ServiceBus : IUserSessions
     {

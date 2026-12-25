@@ -221,7 +221,7 @@ namespace FractalPlatform.Sandbox
 
             FractalPlatformInstance activeInstance = null;
 
-            var session = new ApiSession((request, instance) =>
+            var sessions = new ApiSessions((request, instance) =>
             {
                 var userSession = CreateSession(
                     type,
@@ -252,7 +252,7 @@ namespace FractalPlatform.Sandbox
             });
 
             using var server = new ApiServer(
-                session,
+                sessions,
                 stopEvent.Set);
 
             Console.CancelKeyPress += (sender, e) =>
@@ -262,7 +262,7 @@ namespace FractalPlatform.Sandbox
                 stopEvent.Set();
             };
 
-            var result = session.Start(new StartRequest { Tag = options.UrlTag });
+            var result = sessions.Start(new StartRequest { Tag = options.UrlTag });
 
             server.Start();
 

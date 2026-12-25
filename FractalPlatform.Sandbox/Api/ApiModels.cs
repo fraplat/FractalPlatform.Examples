@@ -16,6 +16,8 @@ namespace FractalPlatform.Sandbox.Api
 
     public class StartRequest
     {
+        public string Session { get; set; }
+
         public string Tag { get; set; }
 
         public DateTime? Now { get; set; }
@@ -25,6 +27,8 @@ namespace FractalPlatform.Sandbox.Api
 
     public class EventRequest
     {
+        public string Session { get; set; }
+
         public string Event { get; set; }
 
         public string Form { get; set; }

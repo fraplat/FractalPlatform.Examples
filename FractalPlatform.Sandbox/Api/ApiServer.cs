@@ -21,14 +21,17 @@ namespace FractalPlatform.Sandbox.Api
               "about": "Runs a Fractal Platform application without UI. Read a form, raise an event, check the returned form. Full guide: Docs/Sandbox.md",
               "endpoints": {
                 "GET /": "this help",
-                "POST /start": "open the application as a new guest. Body, all is optional: {\"tag\":\"part of the address after ?tag=\", \"now\":\"2026-01-31T10:00:00\", \"resetDatabase\":true}",
+                "POST /start": "open the application as a new guest. Body, all is optional: {\"tag\":\"part of the address after ?tag=\", \"now\":\"2026-01-31T10:00:00\", \"resetDatabase\":true, \"session\":\"olga\"}. Without session it opens the session \"main\" again, another name adds one more user on the same database",
                 "GET /form": "active form. ?form=Name - another opened form, ?hidden=true - also controls which the user can not see",
                 "POST /event": "raise an event of a form or a control, returns the form which is active after it",
                 "GET /document": "JSON document of the collection which is the source of the form. ?form=Name",
                 "GET /dimensions": "settings of all dimensions of this collection. ?form=Name, ?type=Validation",
+                "GET /database": "stored data: collections with the number of documents. ?collection=Users - its documents as they are saved, for any user. &docID=1 - one document, &skip=100&take=100 - a part of a big collection, 100 documents by default",
+                "GET /sessions": "all user sessions: user, roles and the stack of opened forms with documents of their collections. ?session=olga - one session, ?documents=false - without documents",
                 "GET /context": "user, roles, url tag, date and opened forms",
                 "POST /stop": "stop the process"
               },
+              "sessions": "\"session\" in the body of POST /event and ?session= in every GET choose a user session, the default is \"main\"",
               "events": {
                 "form": "save, update, refresh, cancel, nextPage, prevPage, page (value), filter (value), language (value), theme (value)",
                 "control": "click, change, menu (action), open (index), addRow, deleteRow (index), sort (column). For a grid also: click (index, column), menu (index, action)"
@@ -50,7 +53,7 @@ namespace FractalPlatform.Sandbox.Api
             DateParseHandling = DateParseHandling.None
         };
 
-        private readonly ApiSession _session;
+        private readonly ApiSessions _sessions;
 
         private readonly Action _stop;
 
@@ -59,10 +62,10 @@ namespace FractalPlatform.Sandbox.Api
         public string UrlAddress { get; }
 
         public ApiServer(
-            ApiSession session,
+            ApiSessions sessions,
             Action stop)
         {
-            _session = session;
+            _sessions = sessions;
 
             _stop = stop;
 
@@ -166,6 +169,8 @@ namespace FractalPlatform.Sandbox.Api
                 throw new ApiException($"POST needs the header 'Content-Type: {JSON_TYPE}'.");
             }
 
+            string session = request.Query["session"];
+
             string form = request.Query["form"];
 
             if (IsRoute(request, "GET", "/"))
@@ -175,36 +180,79 @@ namespace FractalPlatform.Sandbox.Api
 
             if (IsRoute(request, "GET", "/form"))
             {
-                return _session.GetForm(
-                    form,
-                    request.Query["hidden"] == "true");
+                return _sessions.Execute(
+                    session,
+                    x => x.GetForm(
+                        form,
+                        request.Query["hidden"] == "true"));
             }
 
             if (IsRoute(request, "GET", "/document"))
             {
-                return _session.GetDocuments(form);
+                return _sessions.Execute(
+                    session,
+                    x => x.GetDocuments(form));
             }
 
             if (IsRoute(request, "GET", "/dimensions"))
             {
-                return _session.GetDimensions(
-                    form,
-                    request.Query["type"]);
+                return _sessions.Execute(
+                    session,
+                    x => x.GetDimensions(
+                        form,
+                        request.Query["type"]));
+            }
+
+            if (IsRoute(request, "GET", "/database"))
+            {
+                string collection = request.Query["collection"];
+
+                var docID = ReadNumber(request, "docID");
+
+                var skip = ReadNumber(request, "skip");
+
+                var take = ReadNumber(request, "take");
+
+                if (collection == null && (docID ?? skip ?? take) != null)
+                {
+                    throw new ApiException("'docID', 'skip' and 'take' need 'collection', for example /database?collection=Users&docID=1.");
+                }
+
+                return _sessions.Execute(
+                    session,
+                    x => x.GetDatabase(
+                        collection,
+                        (uint?)docID,
+                        skip ?? 0,
+                        take));
             }
 
             if (IsRoute(request, "GET", "/context"))
             {
-                return _session.GetContext();
+                return _sessions.Execute(
+                    session,
+                    x => x.GetContext());
+            }
+
+            if (IsRoute(request, "GET", "/sessions"))
+            {
+                return _sessions.ReadSessions(
+                    session,
+                    request.Query["documents"] != "false");
             }
 
             if (IsRoute(request, "POST", "/start"))
             {
-                return _session.Start(await ReadBody<StartRequest>(request));
+                return _sessions.Start(await ReadBody<StartRequest>(request));
             }
 
             if (IsRoute(request, "POST", "/event"))
             {
-                return _session.Raise(await ReadBody<EventRequest>(request));
+                var eventRequest = await ReadBody<EventRequest>(request);
+
+                return _sessions.Execute(
+                    eventRequest.Session,
+                    x => x.Raise(eventRequest));
             }
 
             if (IsRoute(request, "POST", "/stop"))
@@ -213,6 +261,25 @@ namespace FractalPlatform.Sandbox.Api
             }
 
             throw new ApiException($"{request.Method} {request.Path} is not found. GET / returns the list of endpoints.");
+        }
+
+        private static int? ReadNumber(
+            HttpRequest request,
+            string name)
+        {
+            string value = request.Query[name];
+
+            if (value == null)
+            {
+                return null;
+            }
+
+            if (!int.TryParse(value, out var result) || result < 0)
+            {
+                throw new ApiException($"'{name}' has to be a number, 0 or more.");
+            }
+
+            return result;
         }
 
         private static async Task<T> ReadBody<T>(HttpRequest request) where T : new()
