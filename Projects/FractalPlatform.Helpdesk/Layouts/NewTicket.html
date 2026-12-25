@@ -1,0 +1,25 @@
+@Header.Partial
+
+<control attr="">
+    <div class="head">
+        <h1>New ticket</h1>
+    </div>
+    <div class="card form">
+        <div class="field">
+            <label>Subject</label>
+            <textarea rows="1" @Subject.RichTextBox>@Subject.Value</textarea>
+        </div>
+        <div class="field">
+            <label>Description</label>
+            <textarea rows="6" @Description.RichTextBox>@Description.Value</textarea>
+        </div>
+        <div class="field">
+            <label>Priority</label>
+            <select @Priority.ComboBox>@Priority.ComboBoxItems</select>
+        </div>
+        <button type="button" class="btn primary" onclick="@SavePageScript">Save</button>
+        <button type="button" class="btn" onclick="@CancelPageScript">Cancel</button>
+    </div>
+</control>
+
+@Footer.Partial

@@ -1,0 +1,17 @@
+@PublicHeader.Partial
+
+<control attr="">
+    <div class="step">
+        <div class="count">Step 5 of 5</div>
+        <h1>How do we reach you?</h1>
+        <label>Name</label>
+        <input @ClientName.TextBox>
+        <label>Phone with country code</label>
+        <input @Phone.TextBox placeholder="+14155550100">
+        <button type="button" class="go" onclick="@SavePageScript">Go to payment</button>
+        <button type="button" class="go quiet" onclick="@PrevPageScript">Back</button>
+        <button type="button" class="go quiet" onclick="@CancelPageScript">Cancel</button>
+    </div>
+</control>
+
+@PublicFooter.Partial

@@ -1,0 +1,11 @@
+{
+  "Name": {
+    "Formula": "@UniqueBarber",
+    "IsRequired": true,
+    "MaxLen": 128
+  },
+  "Photo": {
+    "Formula": "@PhotoUrl",
+    "MaxLen": 512
+  }
+}

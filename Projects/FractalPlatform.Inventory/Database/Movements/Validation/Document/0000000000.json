@@ -1,0 +1,19 @@
+{
+  "Date": {
+    "IsRequired": true,
+    "Type": "date"
+  },
+  "Product": {
+    "IsRequired": true
+  },
+  "MovementType": {
+    "IsRequired": true
+  },
+  "Quantity": {
+    "Formula": "@PositiveNumber",
+    "IsRequired": true
+  },
+  "Comment": {
+    "MaxLen": 512
+  }
+}

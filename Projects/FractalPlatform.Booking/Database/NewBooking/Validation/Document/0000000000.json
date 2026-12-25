@@ -1,0 +1,12 @@
+{
+  "ClientName": {
+    "IsRequired": true,
+    "MinLen": 2,
+    "MaxLen": 128
+  },
+  "Phone": {
+    "Formula": "@Phone",
+    "IsRequired": true,
+    "MaxLen": 32
+  }
+}

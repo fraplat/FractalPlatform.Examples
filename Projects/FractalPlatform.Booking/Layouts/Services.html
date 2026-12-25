@@ -1,0 +1,24 @@
+@Header.Partial
+
+<div class="head">
+    <h1>Services</h1>
+    <control attr="AddService">
+        <a class="btn primary" href="@ClickUrl">Add service</a>
+    </control>
+</div>
+<div class="card scroll">
+    <table>
+        <tr><th>Service</th><th class="num">Duration</th><th class="num">Price</th><th class="num">Deposit</th><th></th></tr>
+        <control attr="Rows" repeatable="true">
+            <tr>
+                <td>@Name.Value</td>
+                <td class="num">@Duration.Value</td>
+                <td class="num">@Price.Value</td>
+                <td class="num">@Deposit.Value</td>
+                <td class="actions"><a href="@EditService.ClickUrl">Edit</a><a class="danger" href="@DeleteService.ClickUrl">Delete</a></td>
+            </tr>
+        </control>
+    </table>
+</div>
+
+@Footer.Partial

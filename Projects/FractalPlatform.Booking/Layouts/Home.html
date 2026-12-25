@@ -1,0 +1,28 @@
+@PublicHeader.Partial
+
+<h1>Your chair is waiting</h1>
+<p>Choose a service, a barber and a time. A small deposit keeps the chair for you, the rest is paid after the visit.</p>
+<control attr="StartBooking">
+    <a class="go" href="@ClickUrl">Book a visit</a>
+</control>
+<h2>Services</h2>
+<control attr="PriceList" repeatable="true">
+    <div class="price"><span>@Name.Value</span><i>@Duration.Value, deposit @Deposit.Value</i><b>@Price.Value</b></div>
+</control>
+<h2>Barbers</h2>
+<div class="team">
+    <control attr="Team" repeatable="true">
+        <div>
+            <control attr="Photo">
+                <img src="@Value" alt="">
+            </control>
+            <control attr="Letter">
+                <span class="letter">@Value</span>
+            </control>
+            @Name.Value
+        </div>
+    </control>
+</div>
+<p class="staff"><a href="@BaseUrl/@AppName/?tag=Schedule">Staff sign in</a></p>
+
+@PublicFooter.Partial

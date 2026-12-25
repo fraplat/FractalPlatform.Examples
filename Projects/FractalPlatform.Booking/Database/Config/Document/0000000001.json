@@ -1,0 +1,11 @@
+{
+  "IsTestMode": true,
+  "SiteUrl": "http://localhost:4477",
+  "Currency": "USD",
+  "PaymentApiUrl": "https://api.stripe.com/v1/checkout/sessions",
+  "PaymentApiKey": "",
+  "SmsApiUrl": "https://api.twilio.com/2010-04-01/Accounts",
+  "SmsAccount": "",
+  "SmsApiKey": "",
+  "SmsFrom": ""
+}

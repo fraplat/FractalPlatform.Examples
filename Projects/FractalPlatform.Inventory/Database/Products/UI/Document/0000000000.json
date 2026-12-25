@@ -1,0 +1,10 @@
+{
+  "Layout": "ProductForm",
+  "IsRawPage": true,
+  "Stock": {
+    "Visible": false
+  },
+  "IsLowStock": {
+    "Visible": false
+  }
+}

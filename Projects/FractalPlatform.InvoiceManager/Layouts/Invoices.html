@@ -1,0 +1,30 @@
+@Header.Partial
+
+<div class="head">
+    <h1>Invoices</h1>
+    <control attr="AddInvoice">
+        <a class="btn primary" href="@ClickUrl">New invoice</a>
+    </control>
+</div>
+<div class="tabs">
+    <control attr="Filters" repeatable="true">
+        <a class="@Active.Value" href="@SetFilter.ClickUrl">@SetFilter.Value</a>
+    </control>
+</div>
+<div class="card scroll">
+    <table>
+        <tr><th>Number</th><th>Client</th><th>Date</th><th>Due date</th><th>Status</th><th class="num">Total</th></tr>
+        <control attr="Rows" repeatable="true">
+            <tr>
+                <td><a href="@OpenInvoice.ClickUrl">@Number.Value</a></td>
+                <td>@Client.Value</td>
+                <td>@Date.Value</td>
+                <td>@DueDate.Value</td>
+                <td><span class="@StatusClass.Value">@StatusText.Value</span></td>
+                <td class="num">@Total.Value</td>
+            </tr>
+        </control>
+    </table>
+</div>
+
+@Footer.Partial

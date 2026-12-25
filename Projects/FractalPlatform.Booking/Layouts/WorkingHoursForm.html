@@ -1,0 +1,25 @@
+@Header.Partial
+
+<control attr="">
+    <div class="head">
+        <h1>Working hours</h1>
+    </div>
+    <div class="card form">
+        <div class="field">
+            <label>Day</label>
+            <select @DayOfWeek.ComboBox>@DayOfWeek.ComboBoxItems</select>
+        </div>
+        <div class="field">
+            <label>From</label>
+            <input type="time" @From.TextBox>
+        </div>
+        <div class="field">
+            <label>To</label>
+            <input type="time" @To.TextBox>
+        </div>
+        <button type="button" class="btn primary" onclick="@SavePageScript">Save</button>
+        <button type="button" class="btn" onclick="@CancelPageScript">Cancel</button>
+    </div>
+</control>
+
+@Footer.Partial

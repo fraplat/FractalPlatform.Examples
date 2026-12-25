@@ -1,0 +1,16 @@
+# Inventory
+
+Stock of a small warehouse.
+
+- **Dashboard**: number of products, stock value, products below the minimum.
+- **Products**, **Suppliers**: lists and forms.
+- **Movements**: journal of receipts and shipments with filters. A shipment bigger than the stock is rejected.
+- **Report**: current stock with export to Excel.
+
+Stock is always recalculated from the journal of movements. `ExcelReport.cs` builds the .xlsx file.
+
+# Run
+
+- Open `FractalPlatform_Examples.sln`, the project is in the `Projects` folder.
+- Local run: set `"AppName"` to `"Inventory"` in `FractalPlatform.Sandbox/appsettings.json` and start `FractalPlatform.Sandbox`.
+- Fractal Cloud: set `"AppNames"` to `["Inventory"]` in `FractalPlatform.Deployment/appsettings.json` and start `FractalPlatform.Deployment`.

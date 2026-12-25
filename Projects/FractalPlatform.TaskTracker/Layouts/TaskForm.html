@@ -1,0 +1,29 @@
+@Header.Partial
+
+<control attr="">
+    <div class="head">
+        <h1>Task</h1>
+    </div>
+    <div class="card form">
+        <div class="field">
+            <label>Title</label>
+            <textarea rows="1" @Title.RichTextBox placeholder="What needs to be done">@Title.Value</textarea>
+        </div>
+        <div class="field">
+            <label>Priority</label>
+            <select @Priority.ComboBox>@Priority.ComboBoxItems</select>
+        </div>
+        <div class="field">
+            <label>Due date</label>
+            <input type="date" @DueDate.TextBox>
+        </div>
+        <div class="field">
+            <label>Status</label>
+            <select @Status.ComboBox>@Status.ComboBoxItems</select>
+        </div>
+        <button type="button" class="btn primary" onclick="@SavePageScript">Save</button>
+        <button type="button" class="btn" onclick="@CancelPageScript">Cancel</button>
+    </div>
+</control>
+
+@Footer.Partial

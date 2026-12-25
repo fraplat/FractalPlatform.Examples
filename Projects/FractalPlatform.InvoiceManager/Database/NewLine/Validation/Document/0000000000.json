@@ -1,0 +1,14 @@
+{
+  "Description": {
+    "IsRequired": true,
+    "MaxLen": 256
+  },
+  "Qty": {
+    "Formula": "@PositiveNumber",
+    "IsRequired": true
+  },
+  "Price": {
+    "Formula": "@NotNegativeNumber",
+    "IsRequired": true
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "Status": {
+    "States": [
+      {
+        "From": "",
+        "To": "New"
+      },
+      {
+        "From": "New",
+        "To": "InProgress"
+      },
+      {
+        "From": "InProgress",
+        "To": "Resolved"
+      },
+      {
+        "From": "Resolved",
+        "To": "Closed"
+      }
+    ]
+  }
+}

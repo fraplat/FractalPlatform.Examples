@@ -1,0 +1,14 @@
+{
+  "Client": {
+    "IsRequired": true
+  },
+  "Date": {
+    "IsRequired": true,
+    "Type": "date"
+  },
+  "DueDate": {
+    "Formula": "@DueDate",
+    "IsRequired": true,
+    "Type": "date"
+  }
+}

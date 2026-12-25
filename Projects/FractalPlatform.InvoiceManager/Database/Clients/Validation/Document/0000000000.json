@@ -1,0 +1,14 @@
+{
+  "Name": {
+    "Formula": "@UniqueClient",
+    "IsRequired": true,
+    "MaxLen": 128
+  },
+  "Email": {
+    "Formula": "@Email",
+    "MaxLen": 128
+  },
+  "Company": {
+    "MaxLen": 128
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "SKU": {
+    "Formula": "@UniqueSKU",
+    "IsRequired": true,
+    "MaxLen": 64
+  },
+  "Name": {
+    "Formula": "@UniqueProduct",
+    "IsRequired": true,
+    "MaxLen": 128
+  },
+  "Supplier": {
+    "IsRequired": true
+  },
+  "Price": {
+    "Formula": "@NotNegativeNumber",
+    "IsRequired": true
+  },
+  "MinStock": {
+    "Formula": "@NotNegativeNumber",
+    "IsRequired": true
+  }
+}

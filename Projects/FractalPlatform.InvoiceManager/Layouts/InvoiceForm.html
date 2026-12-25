@@ -1,0 +1,25 @@
+@Header.Partial
+
+<control attr="">
+    <div class="head">
+        <h1>Invoice</h1>
+    </div>
+    <div class="card form">
+        <div class="field">
+            <label>Client</label>
+            <select @Client.ComboBox>@Client.ComboBoxItems</select>
+        </div>
+        <div class="field">
+            <label>Date</label>
+            <input type="date" @Date.TextBox>
+        </div>
+        <div class="field">
+            <label>Due date</label>
+            <input type="date" @DueDate.TextBox>
+        </div>
+        <button type="button" class="btn primary" onclick="@SavePageScript">Save</button>
+        <button type="button" class="btn" onclick="@CancelPageScript">Cancel</button>
+    </div>
+</control>
+
+@Footer.Partial

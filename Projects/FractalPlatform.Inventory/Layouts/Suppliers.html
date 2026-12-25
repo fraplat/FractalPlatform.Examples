@@ -1,0 +1,25 @@
+@Header.Partial
+
+<div class="head">
+    <h1>Suppliers</h1>
+    <control attr="AddSupplier">
+        <a class="btn primary" href="@ClickUrl">Add supplier</a>
+    </control>
+</div>
+<div class="card scroll">
+    <table>
+        <tr><th>Name</th><th>Contact person</th><th>E-mail</th><th>Phone</th><th class="num">Products</th><th></th></tr>
+        <control attr="Rows" repeatable="true">
+            <tr>
+                <td>@Name.Value</td>
+                <td>@ContactPerson.Value</td>
+                <td>@Email.Value</td>
+                <td>@Phone.Value</td>
+                <td class="num">@CountProducts.Value</td>
+                <td class="actions"><a href="@EditSupplier.ClickUrl">Edit</a></td>
+            </tr>
+        </control>
+    </table>
+</div>
+
+@Footer.Partial

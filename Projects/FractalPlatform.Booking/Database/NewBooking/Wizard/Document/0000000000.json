@@ -1,0 +1,32 @@
+{
+  "Service": {
+    "Page": 1,
+    "Layout": "BookingService",
+    "IsRawPage": true
+  },
+  "Barber": {
+    "Page": 2,
+    "Layout": "BookingBarber",
+    "IsRawPage": true
+  },
+  "Date": {
+    "Page": 3,
+    "Layout": "BookingDate",
+    "IsRawPage": true
+  },
+  "Time": {
+    "Page": 4,
+    "Layout": "BookingTime",
+    "IsRawPage": true
+  },
+  "ClientName": {
+    "Page": 5,
+    "Layout": "BookingContacts",
+    "IsRawPage": true
+  },
+  "Phone": {
+    "Page": 5,
+    "Layout": "BookingContacts",
+    "IsRawPage": true
+  }
+}

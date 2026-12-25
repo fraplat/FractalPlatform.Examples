@@ -1,0 +1,41 @@
+@Header.Partial
+
+<div class="head">
+    <h1>Movements</h1>
+    <control attr="AddMovement">
+        <a class="btn primary" href="@ClickUrl">Add movement</a>
+    </control>
+</div>
+<control attr="">
+    <div class="filters">
+        <div class="field">
+            <label>Product</label>
+            <select @Product.ComboBox>@Product.ComboBoxItems</select>
+        </div>
+        <div class="field">
+            <label>From</label>
+            <input type="date" @DateFrom.TextBox>
+        </div>
+        <div class="field">
+            <label>To</label>
+            <input type="date" @DateTo.TextBox>
+        </div>
+        <input class="btn" @Find.Button>
+    </div>
+</control>
+<div class="card scroll">
+    <table>
+        <tr><th>Date</th><th>Product</th><th>Type</th><th class="num">Quantity</th><th>Comment</th></tr>
+        <control attr="Rows" repeatable="true">
+            <tr>
+                <td>@Date.Value</td>
+                <td>@ProductName.Value</td>
+                <td><span class="tag">@MovementType.Value</span></td>
+                <td class="num">@Quantity.Value</td>
+                <td>@Comment.Value</td>
+            </tr>
+        </control>
+    </table>
+</div>
+
+@Footer.Partial

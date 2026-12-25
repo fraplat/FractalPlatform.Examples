@@ -1,0 +1,19 @@
+{
+  "Name": {
+    "Formula": "@UniqueService",
+    "IsRequired": true,
+    "MaxLen": 128
+  },
+  "DurationMin": {
+    "Formula": "@Duration",
+    "IsRequired": true
+  },
+  "Price": {
+    "Formula": "@PositiveNumber",
+    "IsRequired": true
+  },
+  "Deposit": {
+    "Formula": "@PositiveNumber",
+    "IsRequired": true
+  }
+}

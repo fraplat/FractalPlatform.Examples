@@ -1,0 +1,13 @@
+{
+  "Layout": "InvoiceForm",
+  "IsRawPage": true,
+  "Number": {
+    "Visible": false
+  },
+  "Status": {
+    "Visible": false
+  },
+  "Total": {
+    "Visible": false
+  }
+}

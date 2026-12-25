@@ -1,0 +1,7 @@
+{
+  "Layout": "BarberForm",
+  "IsRawPage": true,
+  "WorkingHours": {
+    "Visible": false
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "Status": {
+    "States": [
+      {
+        "From": "",
+        "To": "Draft"
+      },
+      {
+        "From": "Draft",
+        "To": "Sent"
+      },
+      {
+        "From": "Sent",
+        "To": "Paid"
+      }
+    ]
+  }
+}

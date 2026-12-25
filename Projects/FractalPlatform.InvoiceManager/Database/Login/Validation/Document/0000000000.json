@@ -1,0 +1,10 @@
+{
+  "Name": {
+    "IsRequired": true,
+    "MaxLen": 128
+  },
+  "Password": {
+    "IsRequired": true,
+    "MaxLen": 128
+  }
+}

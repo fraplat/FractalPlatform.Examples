@@ -1,0 +1,10 @@
+{
+  "Title": {
+    "IsRequired": true,
+    "MinLen": 1,
+    "MaxLen": 256
+  },
+  "DueDate": {
+    "Type": "date"
+  }
+}

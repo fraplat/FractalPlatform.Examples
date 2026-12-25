@@ -1,0 +1,31 @@
+@Header.Partial
+
+<control attr="">
+    <div class="head">
+        <h1>Stock report, @ReportDate.Value</h1>
+        <a class="btn primary" download="@FileName.Value" href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,@FileContent.Value">Export to Excel</a>
+    </div>
+</control>
+<div class="card scroll">
+    <table>
+        <tr><th>SKU</th><th>Product</th><th>Supplier</th><th class="num">Price</th><th class="num">Stock</th><th class="num">Value</th></tr>
+        <control attr="Rows" repeatable="true">
+            <tr>
+                <td>@SKU.Value</td>
+                <td>@Name.Value</td>
+                <td>@Supplier.Value</td>
+                <td class="num">@Price.Value</td>
+                <td class="num @StockClass.Value">@Stock.Value @Unit.Value</td>
+                <td class="num">@StockValue.Value</td>
+            </tr>
+        </control>
+        <control attr="">
+            <tr>
+                <td colspan="5"><b>Total</b></td>
+                <td class="num"><b>@Total.Value</b></td>
+            </tr>
+        </control>
+    </table>
+</div>
+
+@Footer.Partial

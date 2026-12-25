@@ -1,0 +1,29 @@
+@Header.Partial
+
+<control attr="">
+    <div class="head">
+        <h1>Service</h1>
+    </div>
+    <div class="card form">
+        <div class="field">
+            <label>Name</label>
+            <textarea rows="1" @Name.RichTextBox>@Name.Value</textarea>
+        </div>
+        <div class="field">
+            <label>Duration, minutes</label>
+            <input type="number" min="5" max="600" step="5" @DurationMin.TextBox>
+        </div>
+        <div class="field">
+            <label>Price</label>
+            <input type="number" min="0" step="0.01" @Price.TextBox>
+        </div>
+        <div class="field">
+            <label>Deposit</label>
+            <input type="number" min="0" step="0.01" @Deposit.TextBox>
+        </div>
+        <button type="button" class="btn primary" onclick="@SavePageScript">Save</button>
+        <button type="button" class="btn" onclick="@CancelPageScript">Cancel</button>
+    </div>
+</control>
+
+@Footer.Partial

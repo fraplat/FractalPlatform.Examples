@@ -1,0 +1,14 @@
+{
+  "Service": {
+    "Formula": "Services"
+  },
+  "Barber": {
+    "Formula": "Barbers"
+  },
+  "Date": {
+    "Formula": "FreeDates"
+  },
+  "Time": {
+    "Formula": "FreeTimes"
+  }
+}

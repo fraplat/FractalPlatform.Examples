@@ -1,0 +1,11 @@
+{
+  "Name": {
+    "Formula": "@UniqueSupplier",
+    "IsRequired": true,
+    "MaxLen": 128
+  },
+  "Email": {
+    "Formula": "@Email",
+    "MaxLen": 128
+  }
+}

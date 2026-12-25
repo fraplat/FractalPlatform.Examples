@@ -1,0 +1,34 @@
+@Header.Partial
+
+<div class="head">
+    <h1>Tasks</h1>
+    <control attr="AddTask">
+        <a class="btn primary" href="@ClickUrl">Add task</a>
+    </control>
+</div>
+<div class="card scroll">
+    <table>
+        <tr>
+            <th>Title</th>
+            <th>Priority</th>
+            <th>Due date</th>
+            <th>Status</th>
+            <th></th>
+        </tr>
+        <control attr="Tasks" repeatable="true">
+            <tr class="@RowClass.Value">
+                <td class="title">@Title.Value</td>
+                <td><span class="tag">@Priority.Value</span></td>
+                <td class="due">@DueDate.Value</td>
+                <td>@State.Value</td>
+                <td class="actions">
+                    <a href="@MarkDone.ClickUrl">@MarkDone.Value</a>
+                    <a href="@EditTask.ClickUrl">Edit</a>
+                    <a class="danger" href="@DeleteTask.ClickUrl">Delete</a>
+                </td>
+            </tr>
+        </control>
+    </table>
+</div>
+
+@Footer.Partial

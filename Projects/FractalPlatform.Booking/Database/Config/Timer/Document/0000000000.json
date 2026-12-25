@@ -1,0 +1,4 @@
+{
+  "OnCall": "CheckBookings",
+  "CallEveryInSec": 3600
+}

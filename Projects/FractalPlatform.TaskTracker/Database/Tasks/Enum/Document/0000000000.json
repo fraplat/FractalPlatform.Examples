@@ -1,0 +1,8 @@
+{
+  "Priority": {
+    "Items": [ "Low", "Medium", "High" ]
+  },
+  "Status": {
+    "Items": [ "Todo", "Done" ]
+  }
+}
