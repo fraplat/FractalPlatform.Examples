@@ -102,19 +102,12 @@ namespace FractalPlatform.Sandbox
             BaseApplication app,
             Func<bool> isRunning)
         {
-            var dimensions = new List<TimerDimension>();
+            var collections = app.Instance.Databases
+                                          .SelectMany(x => x.Collections)
+                                          .Where(x => x.HasDimension(DimensionType.Timer))
+                                          .ToList();
 
-            foreach (var db in app.Instance.Databases)
-            {
-                foreach (var coll in db.Collections.Where(x => x.HasDimension(DimensionType.Timer)))
-                {
-                    var dimension = (TimerDimension)coll.GetDimension(DimensionType.Timer);
-
-                    dimensions.Add(dimension);
-                }
-            }
-
-            if (dimensions.Any())
+            if (collections.Any())
             {
                 ThreadPool.QueueUserWorkItem(x =>
                 {
@@ -122,11 +115,15 @@ namespace FractalPlatform.Sandbox
 
                     while (isRunning())
                     {
-                        foreach (var dimension in dimensions)
+                        foreach (var collection in collections)
                         {
                             lock (app.Instance) //web requests are handled in other threads
                             {
-                                dimension.DoCalls(app.Context);
+                                var dimension = (TimerDimension)collection.GetDimension(DimensionType.Timer);
+
+                                dimension.DoCalls(
+                                    app.Context,
+                                    collection);
                             }
                         }
 

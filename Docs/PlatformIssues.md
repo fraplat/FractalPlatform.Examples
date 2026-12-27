@@ -87,7 +87,7 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 
 ### 005. Formulas of a new document get the first stored one
 
-- **Status:** new
+- **Status:** fixed, 2026-12-27, `f4d32326`
 - **Severity:** major
 - **Seen in:** Helpdesk, InvoiceManager, Inventory, Booking, 2026-12-25, `1483a4ff`
 - **Evidence:** reproduced
@@ -95,10 +95,11 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 - **Where:** not found.
 - **Workaround:** a private field `_isNew`, which is set while the form is open.
 - **Wish:** give the document of the form to formulas, or at least `info.IsNew`.
+- **Fix:** while a form is being opened, `info.Collection` in formulas is the collection of this form, so `info.DocID` 1 is the new document. `info.IsNew` was not added.
 
 ### 006. `IsUnique` is not checked in the form of a new document
 
-- **Status:** new
+- **Status:** fixed, 2026-12-27, `f4d32326`
 - **Severity:** major
 - **Seen in:** InvoiceManager, Inventory, Booking, 2026-12-25, `1483a4ff`
 - **Evidence:** reproduced
@@ -106,6 +107,7 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 - **Where:** `FractalPlatform.Database/Dimensions/Validation/ValidationDimension.cs`, the part with `IsUnique` scans `DocumentStorage`. Suspected: for a new document it has only this document.
 - **Workaround:** a Validation formula with a query.
 - **Wish:** check against the stored collection.
+- **Fix:** unique values of a new document are compared with the stored target collection before the form is closed. The field is marked and the form stays open.
 
 ### 007. A query object gives another document after the next query
 
@@ -145,7 +147,7 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 
 ### 010. A failed save leaves a part of a new document
 
-- **Status:** new
+- **Status:** fixed, 2026-12-27, `f4d32326`
 - **Severity:** major
 - **Seen in:** InvoiceManager, 2026-12-25, `1483a4ff`
 - **Evidence:** reproduced
@@ -153,10 +155,11 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 - **Where:** not found.
 - **Workaround:** the first row in `SetDocument` is always valid.
 - **Wish:** validate the whole document before the insert, or roll it back.
+- **Fix:** if the platform refuses a new document, it is deleted completely and its number is free again. An explicit transaction still has to be rolled back by the application.
 
 ### 011. Jobs of the Timer dimension do not run in the web server
 
-- **Status:** new
+- **Status:** fixed, 2026-12-27, `f4d32326`
 - **Severity:** major
 - **Seen in:** Booking, 2026-12-25, `1483a4ff`
 - **Evidence:** source code only
@@ -164,10 +167,11 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 - **Where:** `FractalPlatform.Client.WebApp/TimedHostedService.cs`: the call of `timerDimension.DoCalls` is commented out.
 - **Workaround:** none.
 - **Wish:** return the call, or write a warning to the log when an application has a Timer dimension. If it is switched off on purpose, please write the reason here.
+- **Fix:** the web server calls `OnTimerDimension` again, `info.Collection` is the collection with the Timer dimension. The first call of an interval timer is made right after the start of the server. Applications in the skip list of `TimedHostedService.cs` are still not called.
 
 ### 012. A value with `@` can not be passed to `ExtendDimension`
 
-- **Status:** new
+- **Status:** fixed, 2026-12-27, `f4d32326`
 - **Severity:** minor
 - **Seen in:** test stand, 2026-12-25, `1483a4ff`
 - **Evidence:** reproduced
@@ -175,6 +179,7 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 - **Where:** suspected: `WantQueryExtensions.ExtendDimension` puts values into the text, then `Collection.ExtendDimension` parses parameters of the result again.
 - **Workaround:** keep formulas in dimension files.
 - **Wish:** parse parameters once.
+- **Fix:** a text with `'@Name'` is not a parameter if no values are passed to `SetDimension`, `ExtendDimension`, `SetDocument` or `ExtendDocument`. A value with `@Name` works too.
 
 ### 016. A text in braces is inserted into a query as JSON
 
@@ -214,7 +219,7 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 
 ### 019. A document with an added row is saved with a false error
 
-- **Status:** new
+- **Status:** fixed, before 2026-12-27, suspected `78a4dcdf`
 - **Severity:** major
 - **Seen in:** InvoiceManager, 2026-12-25, `562f321a`
 - **Evidence:** reproduced through the API of Sandbox
@@ -222,10 +227,11 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 - **Where:** not found. The error is thrown by `Context.TryRaiseError` from `UserSession.RefreshForm`. Suspected: the save checks a row which is next after the last one.
 - **Workaround:** none.
 - **Wish:** check only rows which exist, and do not save a document when Validation refuses it.
+- **Fix:** reproduced again on `562f321a`, but not on `0bf9578c`. The test `NewDocumentTests.TestAddedRowIsSavedWithoutError` was added in `f4d32326`.
 
 ### 020. A script error on every scroll of a page with an own layout
 
-- **Status:** new
+- **Status:** fixed, 2026-12-27, `f4d32326`
 - **Severity:** minor
 - **Seen in:** Booking, 2026-12-25
 - **Evidence:** reproduced in the browser of Sandbox
@@ -233,12 +239,13 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 - **Where:** `window.onscroll` in `wwwroot/js/script.js`: `document.getElementById('Scroll').value`. The field `Scroll` is on the standard page, an own layout does not have to contain it.
 - **Workaround:** `<input type="hidden" id="Scroll" name="Scroll">` in the layout *(not run)*.
 - **Wish:** check that the field exists.
+- **Fix:** the script checks that the field exists.
 
 ## Wishes
 
 ### 013. The real error of loading a database is hidden
 
-- **Status:** new
+- **Status:** fixed, 2026-12-27, `f4d32326`
 - **Severity:** major
 - **Seen in:** all five applications, December 2026
 - **Evidence:** reproduced
@@ -246,10 +253,11 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 - **Where:** the real text and the path of the file are in `Database.ValidationError` (`FractalPlatform.Database/Engine/Database.cs`).
 - **Workaround:** check all files, see the table of errors in the guide.
 - **Wish:** show `ValidationError` in this message.
+- **Fix:** every request of a collection by its name shows `ER-1237` with the text, the file and the position from `ValidationError`.
 
 ### 014. No format for dates in lists
 
-- **Status:** new
+- **Status:** fixed, 2026-12-27, `f4d32326`
 - **Severity:** minor
 - **Seen in:** TaskTracker, 2026-12-25, `1483a4ff`
 - **Evidence:** reproduced
@@ -257,10 +265,11 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 - **Where:** not found.
 - **Workaround:** none.
 - **Wish:** a setting `Format` in the UI dimension, or no time for a control `Calendar`.
+- **Fix:** a list does not show `T00:00:00` of a date or of a control `Calendar`, other times are shown. A setting `Format` was not added.
 
 ### 015. `SelectOne` and `Select` do not convert a boolean to a string
 
-- **Status:** new
+- **Status:** fixed, 2026-12-27, `f4d32326`
 - **Severity:** minor
 - **Seen in:** Inventory, Booking, 2026-12-25, `1483a4ff`
 - **Evidence:** reproduced
@@ -268,3 +277,4 @@ Paths are relative to `src/` of the `FractalPlatform` repository. Line numbers a
 - **Where:** not found.
 - **Workaround:** a `bool` property.
 - **Wish:** convert it too, or name the attribute and the class in the error.
+- **Fix:** a boolean is read as `true` or `false` into a `string` property and into a list of strings.
