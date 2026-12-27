@@ -4,7 +4,7 @@ This guide was written from the source code of the platform and from building fi
 
 Short rules and a checklist are in [AGENTS.md](../AGENTS.md). How to run and test an application without UI is in [Sandbox.md](Sandbox.md). Suspected bugs of the platform are collected in [PlatformIssues.md](PlatformIssues.md).
 
-> Issues 001, 002, 003, 004, 007, 008, 009, 016, 017 and 018 are fixed in the platform, and `Bin/` has these fixes since 2026-12-25 (commit `0f7e0a53` of the platform). Workarounds in this guide were written for the version before them. They should still work, but they were not checked again one by one.
+> Issues 001 - 020 of [PlatformIssues.md](PlatformIssues.md) are fixed in the platform, and `Bin/` has all these fixes since 2026-12-27 (commit `eabe2e04` of the platform). Workarounds for them are removed from this guide. The reference projects still have some of them, for example `_isNew` and `NoTagsOrQuotes`: they work, but do not copy them to new applications.
 >
 > Because of these fixes set `'ControlType':'Raw'` for a grid column or a control which shows html made by the application (see `IsOverdue` in `TaskTracker`), and write `user:Bob`, not `Bob`, for a user in `Allow` of Security. Pass an object as a parameter of a query, not JSON in a string: `Update("{'History':[Add,@Item]}", item)`. A string is inserted as a text.
 
@@ -82,13 +82,11 @@ DocsWhere("Tickets", ticketID).Delete("{'Messages':[$]}");
 
 Things to know:
 
-- **Free text goes last.** Parameters are replaced one by one, so a text which contains `@Status` could be changed by the next parameter.
-- **No parameter name may start with another one.** In a query with `@To` and `@ToDate` the first replacement breaks the second name.
 - `@Now`, `@UserName`, `@UserAvatar` and `@NewGuid` are filled by the platform and do not need a value.
 - `GetNowDate()` gives the current date of the application, it can be replaced in tests. Prefer it to `DateTime.Now`.
 - **Read numbers and dates as strings** in classes for `SelectOne` and parse them with the invariant culture. A value typed in a form can be stored as a string, a value from JSON as a number.
 - A date can come back as `2026-12-25T00:00:00`, a time like `09:00` can come back with a date. Parse with `DateTime.TryParse` and use `.Date` or `.TimeOfDay`.
-- A date saved in a form is shown in a list with its time: `2026-12-23T00:00:00`. The platform has no format for it.
+- A list shows a date without its time, `2026-12-23`. A time which is not `00:00:00` is shown. There is no setting for another format.
 - **A text like `09:00` is a date for the platform.** It gets a calendar and comes back as `2026-12-25T09:00:00`. Store working hours as numbers (`9`, `17.5`), give a time field `"ControlType":"TextBox"`.
 - To list documents together with their IDs take `GetDocIDs()` and then `SelectOne` for every ID.
 - Documents refer to each other by name in the reference projects. When a name is changed, update the documents which refer to it, see [Renaming](#renaming).
@@ -138,12 +136,8 @@ Aspects can affect each other and the data. Know these cases:
 
 Found by running the reference projects. The build and a check of one form do not show these cases:
 
-- **In the form of a new document formulas get the first stored one.** While the form is being opened, `info.Collection` is the collection of the database and `info.DocID` is 1. Set a private field `_isNew = true` before `CreateNewDocFor`, clear it in `OpenForm(onClose: ...)`, and let the formulas of Security and Enum check it. See `Helpdesk`.
-- **A filter of any user changes what formulas read.** While somebody searches in a list, `info.Collection` and `info.FindFirstValue` give only found values, in sessions of other users too. In formulas of Computed, Security and Enum read the stored document: `DocsWhere("Invoices", info.DocID)`. Validation of a form is not affected.
-- **Do not keep a query object.** After another query it can give another document. Take the ID first: `var bookingID = booking.GetFirstID();`. This mistake showed a booking of another client.
-- **Do not refresh a list with `NeedReloadData`.** It repeats the last query of the session, not the query of the list: a list of tickets showed the collection `Users`. Open the list again.
-- **`SelectOne` and `Select` do not convert `true` to `string`.** A boolean attribute needs a `bool` property. Numbers and dates can be read as strings.
-- `IsUnique` does not see other documents in the form of a new one, the user gets an error page after the save. Add a formula, see [Unique name](#unique-name).
+- **In the form of a new document `info.DocID` is 1**, and `info.Collection` is the collection of this form. Read its values with `info.Collection.GetDoc(info.DocID)`. `DocsWhere("Invoices", info.DocID)` gives the stored document 1, which is another one.
+- **A filter changes what formulas read.** While the user searches in a list, `info.Collection` and `info.FindFirstValue` give only found values in formulas of this user, other users are not affected. In formulas of a list read the stored document: `DocsWhere("Invoices", info.DocID)`. Validation of a form is not affected.
 - `IsRequired` breaks `ExtendDocument` when required attributes are empty.
 
 ### Security
@@ -193,7 +187,7 @@ public override bool OnSecurityDimension(SecurityInfo info)
 
 A page built in code can have the same aspect: `.SetDimension(DimensionType.Security, "{'AddTicket':{'Allow':{'Read':['Manager']}}}")`.
 
-**Hide data with both `Read` and `Write`.** If a user can write an attribute but not read it, an `Update` of it from C# adds a duplicate and every next write to the collection fails with `[ER-1195]`, for all users. Hiding a button with `Read` only is fine, as nobody updates a button. Saving a form is safe: hidden values stay in the document.
+**`Read` and `Write` are separate rules.** Without `Read` a value is hidden, but an `Update` from C# still changes it. Deny both when the user must not change it too. Saving a form is safe: hidden values stay in the document.
 
 What Security does **not** do:
 
@@ -203,21 +197,7 @@ What Security does **not** do:
 - **It does not choose documents.** A user who opens somebody else's document by its ID passes, if the attributes are not limited. Check the owner of the document in the method which opens it.
 - **It does not know your page snapshot.** If the button is on a page built in code, the rules of `Tickets` do not protect it. Give the page its own Security or check in the handler.
 
-**Names are roles too.** A user with the name `Manager` passes `Allow: ["Manager"]`, and a user with the name `System` passes every rule. `@UniqueUser` of the base class does not forbid them. If the application has a registration, forbid these names:
-
-```csharp
-private static readonly string[] _reservedNames = { "System", "Guest", "Manager", "Admin" };
-
-public override object OnComputedDimension(ComputedInfo info) =>
-    info.Variable switch
-    {
-        "AllowedUser" => !_reservedNames.Contains(info.AttrValue.ToString().Trim(), StringComparer.OrdinalIgnoreCase)
-                         && !DocsWhere("Users", "{'Name':@Name}", info.AttrValue.ToString()).Any(),
-        _ => base.OnComputedDimension(info)
-    };
-```
-
-Use `"Formula": "@AllowedUser"` in place of `@UniqueUser` in the Validation of `NewUser`.
+**Names are not roles.** `Allow: ["Manager"]` checks only `Roles` of the user, for one user write `user:Bob`. `Disallow` still accepts names too. `System` and `Guest` can not be used to sign in or register.
 
 ## Dimensions
 
@@ -255,7 +235,7 @@ Settings of UI for standard forms:
 - `info.AttrValue` is the value, `info.DocID` the document, `info.Collection.Name` the collection.
 - `IsRequired` fails when `ExtendDocument` is applied to a collection with this dimension while required attributes are still empty. For pages with extra data check the value in the handler and show a `MessageBox`.
 - `IsUnique`, `MinValue` and `MaxValue` need no code, they work inside of arrays too.
-- **Standard forms print values as is.** A quote ends the value of an edit box: the rest is lost with the next save, and an attribute can be injected. Reject `<` and `"` in every edit box: `"NoTagsOrQuotes" => !info.AttrValue.ToString().Any("<\"".Contains)`. Reject `'` too in names which are shown in a list of Enum. For a `RichTextBox` it is enough to reject `<`.
+- **Standard forms encode values.** Quotes and tags in a text of a user are shown and saved as they are, no formula is needed for them. Only html made by the application needs care: a `Raw` control and `@X.Value` in an own layout, see [Escaping](#escaping).
 - The user sees the name of the formula in the tooltip of the red field, so give it a clear name.
 
 ### Enum
@@ -321,9 +301,10 @@ A layout is html with aliases. It is bound to the document of the opened form.
 |-------|---------|
 | `@Header.Partial` | includes `Layouts/Header.html` |
 | `@StartForm`, `@EndForm`, `@Styles` | form tag and styles of the platform, once per page |
-| `@X.Value` | value, not escaped |
+| `@X.Value` | value, not escaped. Only for html made by the application |
+| `@X.EncodedValue` | the same value, escaped. For texts of users |
 | `<input @X.TextBox>` | edit box, also works with `type="date"` |
-| `<textarea @X.RichTextBox>@X.Value</textarea>` | text |
+| `<textarea @X.RichTextBox>@X.EncodedValue</textarea>` | text |
 | `<select @X.ComboBox>@X.ComboBoxItems</select>` | choice, needs Enum |
 | `@X.ClickUrl` | link which calls `OnEventDimension` |
 | `@X.ClickSubmit` | the same, but posts the form first |
@@ -336,7 +317,7 @@ The `control` tag:
 ```html
 <!-- fields of the document -->
 <control attr="">
-    <h1>@Title.Value</h1>
+    <h1>@Title.EncodedValue</h1>
 </control>
 
 <!-- shown only when the attribute exists and is not null, aliases have no name inside -->
@@ -357,7 +338,6 @@ The `control` tag:
 - A null attribute hides its `control`: `CloseTicket = isClosed ? null : "Close"`. Use it for the state of a document, and Security for roles.
 - Every alias has to have its attribute in the document.
 - A date input needs `yyyy-MM-dd`, but the platform prints the time too. On an own page cut it with a small script, standard forms have a calendar.
-- Single line fields for free text are `<textarea rows="1">`.
 
 ## Application class
 
@@ -437,7 +417,7 @@ private bool ReopenList(string collName)
 }
 ```
 
-- Rows of a nested array are opened with a double click. The first row in `SetDocument` has to be valid: with an empty required attribute the save fails and leaves a part of the document in the database.
+- Rows of a nested array are opened with a double click. Fill required attributes of the first row in `SetDocument`: if the user saves with an empty one, the document is not saved, but the form is closed with an error.
 - A button which changes a status calls `SaveForm()` to keep changed rows, updates the document with a query and opens the list again.
 - Values of the opened document: `info.Collection.GetDoc(info.DocID).SelectOne<Invoice>()`. A row of an array: `info.Collection.GetWhere(info.AttrPath).Value("{'LineItems':[{'Qty':$}]}")`.
 - Several counters can have one formula, `info.AttrPath.LastPath` is the name of the attribute.
@@ -469,7 +449,7 @@ private bool Tickets()
                                 .Select(x => new
                                 {
                                     x.ID,
-                                    Subject = Html(x.Ticket.Subject),
+                                    x.Ticket.Subject, //@Subject.EncodedValue in the layout
                                     OpenTicket = "Open"
                                 });
 
@@ -492,6 +472,8 @@ private static uint GetRowID(EventInfo info) =>
 
 ### Escaping
 
+In an own layout show a text of a user with `@X.EncodedValue`, then nothing has to be escaped in C#. The helper is needed only when a text of a user becomes a part of html which the application makes, for a `Raw` control or for `@X.Value`:
+
 ```csharp
 private static string Html(string value) =>
     (value ?? "").Replace("&", "&amp;")
@@ -507,13 +489,7 @@ Do not escape values which go to an edit form: they would be saved escaped.
 
 `Validation`: `{"Name":{"IsRequired":true,"IsUnique":true}}`. A formula is needed only for a rule over several collections or attributes.
 
-In the form of a new document `IsUnique` finds nothing, so the reference projects add a formula. `_isNew` is set while such a form is open:
-
-```csharp
-private bool IsUnique(ComputedInfo info) =>
-    !info.AttrValue.ToString().Any("<\"'".Contains) &&
-    !(_isNew && DocsWhere(info.Collection.Name, "{'Name':@Name}", info.AttrValue).Any());
-```
+It works in the form of a new document too: the field is marked and the form stays open.
 
 ### Sign in and roles
 
@@ -592,7 +568,8 @@ UI:      { "Layout": "Step", "IsRawPage": true, "Service": { "LayoutLocation": "
 
 | Message | Cause |
 |---------|-------|
-| `[ER-1154] Collection with Name = X is not found` | Usually the database was not loaded. Check reserved names, JSON and IDs in **all** collections, then the name of the collection. The real error is in `Database.ValidationError` |
+| `[ER-1237] ... NOT LOADED due to an error` | A mistake in a file of the database. The message has the file and the position. For a reserved name see [Reserved names](#reserved-names) |
+| `[ER-1154] Collection with Name = X is not found` | A wrong name of the collection |
 | `[ER-1091] ... predefined dimension attribute` | Reserved name |
 | `[ER-1090] ... disallowed ... attribute` | Unknown setting in a dimension file |
 | `[ER-1089] ... only one document with ID=0` | A dimension file is not `0000000000.json` |
@@ -604,10 +581,8 @@ UI:      { "Layout": "Step", "IsRawPage": true, "Service": { "LayoutLocation": "
 | `[ER-1168] Amount of parameters doesn't match` | A query has more `@Names` than values |
 | `[ER-1024] ... control is read only` | A form posted an attribute with denied `Write` |
 | `[ER-1235] ... control not found` | A click on an attribute which this user can not see |
-| `[ER-1195] Storage is not valid` | C# wrote an attribute which the user can not read, see [Security](#security). Restart the application |
 | `[ER-1021] control is not visible` | A form posted an attribute with `Visible:false` |
 | `Method not found` at start | The application was built with another version of the platform. Rebuild it |
-| Text is cut after a quote | `TextBox` with a quote in the value, use `textarea` |
 
 A change is not visible: the web server registers assemblies at start, restart it after a build.
 
@@ -618,7 +593,7 @@ Use `Log("text {0}", value)` of the application to see what happens in the code.
 - **Sandbox** (Windows): set `AppName` in `FractalPlatform.Sandbox/appsettings.json`, build the solution, start the project.
   `InterfaceType` chooses what it shows: `Win` - WinForms controls, `Web` - the same html pages as the web server, in a WebView2 window and on `http://127.0.0.1:8123`, `None` - no interface: forms stay in memory as `DOMForm`, a REST service on `http://127.0.0.1:8123` shows them as JSON and raises their events, also for several user sessions at once. It is the way for an agent to run and test an application, see [Sandbox.md](Sandbox.md). `Web` with `--Api=true` lets an agent control the browser: screenshots, clicks, problems of a layout and time. `Web` needs a `Bin` with html rendering (`BaseRenderForm`, `RenderLayout`).
 - **Deployment** uploads to a server. With `AppNames: null` it uploads every application of the listed assemblies.
-- **Timers** are started by Sandbox. In the web server the call is commented out (`TimedHostedService.cs`, checked in December 2026), so a scheduled job does not run there.
+- **Timers** work in Sandbox and in the web server. The first call of an interval timer is made right after the start, the last call is not stored, so a job must be safe to repeat after a restart. The web server skips timers of `FreelanceResponse`, `SiteScanner`, `Electricity` and `BTCRateStopLoss`.
 
 ## Reference projects
 
