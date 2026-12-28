@@ -118,6 +118,7 @@ curl -s -H "$H" -F "Databases=@database.zip" -F "Sources=@sources.zip" "$U/deplo
 - The application may be new, then it does not need to exist on the server.
 - A deployment closes all sessions of the application, also of its users. Call `POST /start` after it.
 - Sources are built by a separate service of the server, it takes up to 30 seconds. Rule 5 of [AGENTS.md](../AGENTS.md) is checked here.
+- Types used by the built assembly are checked too, also when it is sent as `Assembly`. The error names the type, for example `'System.IO.File' is not allowed`.
 
 ### Check after a deployment
 
