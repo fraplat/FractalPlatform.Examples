@@ -14,6 +14,7 @@
   ],
   "Videos": [
     {
+      "Comments": [],
       "UID": "101",
       "Name": "How to build and deploy app",
       "Description": "How to build and deploy app",

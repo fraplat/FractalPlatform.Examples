@@ -6,6 +6,8 @@
     "Description": "Hochu na more",
     "Tour": {
         "Code": "T-00001",
+        "Title": "",
+        "Period": "",
         "FromDate": "2025-01-01",
         "ToDate": "2025-01-01"
     }

@@ -64,7 +64,7 @@ Every request, also `GET /`, needs the header `DeploymentKey` with the deploymen
 | `Files/` | The file, **also files which users uploaded** |
 | `Database/` | A collection which is not sent, **with all documents of users**. The same for its dimensions |
 
-Documents of the users stay only when the first document of their collection (`0000000001.json`) is sent. It is the sample for all others: they get its new attributes, and **attributes which are absent in it are deleted from all documents**. `?recreateDatabase=true` replaces documents too.
+Documents of the users stay only when the first document of their collection (`0000000001.json`) is sent. It is the sample for all others: they get its new attributes, and **attributes which are absent in it are deleted from all documents**. So it must have every attribute which the application saves, also optional ones: `""` for a value, `[]` for an array. Items of an empty array are kept as they are. An attribute of an item is kept when at least one item of this array in the first document has it. `?recreateDatabase=true` replaces documents too.
 
 Before the first change of `Database` or `Files` download a copy: `GET <server>/<App>/DownloadFile?fileType=Database` (`Files`, `Layouts`, `Code`) with the same header returns a zip.
 
