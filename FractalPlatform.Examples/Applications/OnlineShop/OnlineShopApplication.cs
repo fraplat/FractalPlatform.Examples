@@ -88,7 +88,7 @@ namespace FractalPlatform.Examples.Applications.OnlineShop
 
                 for (int i = 1; i < filters.Count; i++)
                 {
-                    orQuery.OrWhere(filters[i]);
+                    orQuery = orQuery.OrWhere(filters[i]);
                 }
 
                 products = DocsWhere("Products", "{'Categories':[Any,@Category]}", category)
