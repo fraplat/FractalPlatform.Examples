@@ -8,6 +8,8 @@ The API was checked with TaskTracker, Booking, Helpdesk, InvoiceManager and seve
 
 With `InterfaceType` `Web` and `--Api=true` the same service also controls a real browser: screenshots, clicks, problems of the layout, errors and time of the page. See [Browser](#browser).
 
+A deployed application has the same API on the server, see [RemoteApi.md](RemoteApi.md). The server needs the header `DeploymentKey`. Sandbox accepts it, but does not check it, so it can be absent.
+
 How to write an application is in [ProjectGuide.md](ProjectGuide.md), short rules are in [AGENTS.md](../AGENTS.md).
 
 - [Strategy](#strategy)
@@ -165,6 +167,7 @@ What to do after a change of code, data or layouts is in [Strategy](#what-to-do-
 | `GET /dimensions/order` | Order of dimensions for each operation of the storage: `?collection=Tickets`, `&operation=Update2`. Nothing is executed |
 | `GET /logs` | Messages of `Log(...)`, requests and answers of `REST`, validation errors, for all actions since the start. `?after=12`, `?text=REST`, `?session=olga`, `?take=100`, `?full=true` |
 | `GET /context` | User, roles, URL tag, date, opened forms |
+| `POST /deploy` | Only on a server, see [RemoteApi.md](RemoteApi.md). Sandbox answers 400 |
 | `POST /stop` | Stops the process |
 
 To work with another session add `"session":"olga"` to the body of `POST /event`, and `?session=olga` to `/form`, `/document`, `/dimensions`, `/database`, `/profile`, `/profile/dimensions`, `/dimensions/order` and `/context`. Without it the session `main` is used, only `/logs` returns messages of all sessions.

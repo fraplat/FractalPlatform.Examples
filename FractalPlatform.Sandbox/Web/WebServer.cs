@@ -1,3 +1,5 @@
+using FractalPlatform.Client.Api;
+using FractalPlatform.Client.Sessions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
@@ -5,6 +7,7 @@ using Microsoft.Extensions.FileProviders;
 using Newtonsoft.Json.Linq;
 using System;
 using System.IO;
+using System.Net;
 using System.Threading.Tasks;
 
 namespace FractalPlatform.Sandbox.Web
@@ -12,7 +15,7 @@ namespace FractalPlatform.Sandbox.Web
     /// <summary>
     /// Local web server, it is available only on this computer.
     /// </summary>
-    public sealed class WebServer : IDisposable
+    public sealed class WebServer : IApiPages, IDisposable
     {
         private volatile WebSessionManager _sessionManager;
 
@@ -41,6 +44,27 @@ namespace FractalPlatform.Sandbox.Web
         /// Next requests are handled by this session. It has to be called before the first request.
         /// </summary>
         public void SetSession(WebSessionManager sessionManager) => _sessionManager = sessionManager;
+
+        public bool IsSingleSession => true;
+
+        public string GetStartUrl(string tag) => $"{UrlAddress}/?ns=1{(string.IsNullOrEmpty(tag) ? string.Empty : $"&tag={WebUtility.UrlEncode(tag)}")}";
+
+        public string GetActiveFormUrl(UserSession userSession)
+        {
+            return UrlAddress + (userSession.HasForms ?
+                                    WebResult.Redirect(
+                                        userSession.Application.Name,
+                                        userSession.ActiveForm.Name,
+                                        ("ns", "0")).RedirectUrl :
+                                    "/?ns=1");
+        }
+
+        //pages of this server do not use cookies and always show the last session
+        public Task Prepare(
+            Browser browser,
+            UserSession userSession) => Task.CompletedTask;
+
+        public UserSession FindSession(Guid windowID) => null;
 
         public void ResetStatistics() => _sessionManager.ResetStatistics();
 

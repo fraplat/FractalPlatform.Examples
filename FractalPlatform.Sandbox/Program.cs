@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
+using FractalPlatform.Client.Api;
 using FractalPlatform.Client.App;
 using FractalPlatform.Client.Sessions;
 using FractalPlatform.Common.Enums;
@@ -237,6 +238,8 @@ namespace FractalPlatform.Sandbox
 
             WebForm window = null;
 
+            WebViewWindow browserWindow = null;
+
             ApiServer apiServer = null;
 
             BrowserApi browserApi = null;
@@ -250,7 +253,9 @@ namespace FractalPlatform.Sandbox
                 databaseCopy.BrowserFolder,
                 async core =>
                 {
-                    await browser.Init(core);
+                    browserWindow.Init(core);
+
+                    await browser.Init();
 
                     await browserApi.Start(new StartRequest { Tag = options.UrlTag });
 
@@ -259,7 +264,9 @@ namespace FractalPlatform.Sandbox
                     WriteApiAddress(apiServer);
                 });
 
-            browser = new Browser(window);
+            browserWindow = new WebViewWindow(window);
+
+            browser = new Browser(browserWindow);
 
             browserApi = new BrowserApi(
                 sessions,
@@ -287,7 +294,7 @@ namespace FractalPlatform.Sandbox
 
             isStopped = true;
 
-            browser.WaitExit();
+            browserWindow.WaitExit();
         }
 
         static void WriteApiAddress(ApiServer server) => Console.WriteLine($"API of {AppName} application is ready on {server.UrlAddress}, GET / shows help. Press Ctrl+C to stop.");

@@ -3,6 +3,7 @@
 Rules for AI agents that create or change applications in this repository.
 Recipes, examples and a table of errors are in [Docs/ProjectGuide.md](Docs/ProjectGuide.md). Read it before you create a new application.
 How to run an application and test it through the REST API is in [Docs/Sandbox.md](Docs/Sandbox.md).
+The same API for an application on a server, and its deployment, is in [Docs/RemoteApi.md](Docs/RemoteApi.md). Use it only when the user asks: it works with real data.
 
 ## Where things are
 
