@@ -150,6 +150,17 @@ post /scenario/publish '{}'
 - `/stop`, a deployment and a long pause without requests (`SessionTimeoutMinutes`) can remove a scenario which is not published.
 - **A run replaces the real database of the application by the copy of the scenario**: changes made after the recording are lost. The API does not run scenarios, but `runEvery` does it by a schedule. Leave `Never` on a server with real data, unless the user asked for it.
 
+## Real users
+
+The API shows the same as the right bottom panel of FractalStudio, the table of tabs is in [Sandbox.md](Sandbox.md#reading-data). Real users of the application are not shown until they are asked for:
+
+- `GET /sessions?visitors=true` adds `visitors`: user, roles, context, stack of forms with documents and `unsavedChanges`, 20 documents for each form. `&documents=false` is a short answer. Without the parameter only their number is returned, `totalVisitors`. Reading does not change these sessions and does not prolong them. Full identifiers and access tokens are not shown. The system session of the application is in the list too.
+- `POST /profile/visitors` with `{}` starts to collect events, methods and logs of real users. Read them in `GET /profile/history`: they are actions with `"action": null`, then `GET /profile?number=12&calls=true`. Messages of `Log` are in `GET /logs` with `"session": null`.
+- Turn it off by `{"enabled":false}` as soon as the problem is found: it slows down the application. `/stop` and a long pause without requests turn it off too.
+- Values of forms, with passwords and personal data of users, are visible here. Read only what is needed for the task and do not copy it to a report.
+
+`GET /search` reads documents, layouts and files which work on the server now, and the code of the project when the server has it.
+
 ## Differences from Sandbox
 
 | | Sandbox | Server |
@@ -163,7 +174,8 @@ post /scenario/publish '{}'
 | `POST /stop` | ends the process | closes sessions and the browser of the API, users do not notice it |
 | The session `main` | opened at the start | opened by the first request which needs it |
 | Several sessions with the browser | no | yes. The browser always shows `main`, others work without it |
-| `GET /logs`, `GET /profile` | everything since the start | only what happened during actions of the API. Events of other users in the same moment can get there too |
+| `GET /logs`, `GET /profile/history` | also what happened between actions | only actions of the API, until `POST /profile/visitors`. Events of other users in the same moment can get there too |
+| `GET /search` | files of the project | files which work on the server |
 | `filesPath` in `GET /context` | folder | `null` |
 | `server.renderMs` in `GET /browser/profile` | time of html | absent, it is a part of `server.ms` |
 
@@ -189,6 +201,7 @@ An error of the API is JSON: `{"ok":false,"error":{"code":"...","message":"..."}
 | 403 `ER-1210` | Wrong key |
 | 403 `ER-1206`, `ER-1207` | The application does not belong to a project or an account. The user has to add it in FractalPortal |
 | 403 `Forbidden` | An application of the platform, or the address is blocked by the firewall |
+| 503 `Busy` | Another request of the application takes too long, repeat later |
 | 404 `NotFound` | The application is not deployed, or the API is turned off on this server |
 | 404 without JSON | The server has an old version without this API |
 | 400 `DeploymentFailed` | A part is refused, the reason is in the message |

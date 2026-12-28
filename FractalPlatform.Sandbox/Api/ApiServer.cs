@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json.Linq;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -109,6 +110,8 @@ namespace FractalPlatform.Sandbox.Api
         public Task<BrowserApi> OpenBrowser() => Browser != null ?
                                                     Task.FromResult(Browser) :
                                                     throw new ApiException("There is no browser. Start Sandbox with --InterfaceType=Web --Api=true.");
+
+        public IEnumerable<SourceFolder> SourceFolders => Program.SourceFolders;
 
         public Task<JObject> Deploy(ApiRequest request) => throw new ApiException("Sandbox runs files of the project, nothing is deployed to it. After a change of C# call POST /stop, build the project and start Sandbox again. Data and dimensions are read again by POST /start with {\"resetDatabase\":true}, layouts by POST /browser/reload.");
 

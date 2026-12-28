@@ -26,6 +26,11 @@ namespace FractalPlatform.Sandbox
 
         public static string DeploymentKey {get; private set; }
 
+        /// <summary>
+        /// Folders of the project, tests work with a copy of the database.
+        /// </summary>
+        public static SourceFolder[] SourceFolders { get; private set; } = Array.Empty<SourceFolder>();
+
         public static bool NeedRestartApp { get; set; } = false;
         
         static string FindAssemblyPath(string assemblyName)
@@ -537,6 +542,14 @@ namespace FractalPlatform.Sandbox
                         layoutsPath = $@"{layoutsPath}\{AppName}";
                         filesPath = $@"{filesPath}\{AppName}";
                     }
+
+                    SourceFolders = new[]
+                    {
+                        new SourceFolder("Code", FindResourcePath(assemblyName, AppName)),
+                        new SourceFolder("Database", dbPath),
+                        new SourceFolder("Layouts", layoutsPath),
+                        new SourceFolder("Files", filesPath)
+                    };
 
                     using var webFolder = new WebFolder(type.Name.Replace("Application", ""), layoutsPath, filesPath);
 

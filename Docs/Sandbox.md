@@ -158,21 +158,25 @@ What to do after a change of code, data or layouts is in [Strategy](#what-to-do-
 | `POST /start` | Opens the application as a new guest. All fields are optional: `tag` - the part after `?tag=`, `now` - date for `GetNowDate()`, `resetDatabase` - `true` takes a fresh copy of the database and closes all other sessions, otherwise data of the previous steps stay, `session` - name of the session, `main` by default. An opened session with this name is replaced |
 | `GET /form` | The active form. `?form=Name` - another opened form, `?hidden=true` - also controls which the user can not see |
 | `POST /event` | Raises an event, returns the form which is active after it |
+| `GET /html` | Html of the active form as the server renders it. `?form=Name` - another opened form |
 | `GET /document` | JSON documents of the collection which is the source of the form. `?form=Name` |
 | `GET /dimensions` | All dimensions of this collection. `?form=Name`, `?type=Validation` returns one |
 | `GET /database` | Stored data: all collections. `?collection=Tickets` returns saved documents of one collection, `&docID=1` one document, `&skip=100&take=100` a part of a big collection |
-| `GET /sessions` | All user sessions with their stacks of forms. `?session=olga` returns one, `?documents=false` is a short answer without documents |
-| `GET /profile` | Events of the application which were called by the last `POST` of the session: order, time, parameters, results. `?event=OnComputedDimension` returns one event, `?calls=true` adds calls of methods |
+| `GET /sessions` | All user sessions with their stacks of forms. `?session=olga` returns one, `?documents=false` is a short answer without documents. `?visitors=true` - only on a server, see [RemoteApi.md](RemoteApi.md#real-users) |
+| `GET /profile` | Events of the application which were called by the last `POST` of the session: order, time, parameters, results. `?event=OnComputedDimension` returns one event, `?calls=true` adds calls of methods, `?number=12` returns another action from the history |
+| `GET /profile/history` | The last 20 actions of all sessions, total time of events and methods |
+| `POST /profile/visitors` | Only on a server, see [RemoteApi.md](RemoteApi.md#real-users). Sandbox answers 400 |
 | `POST /profile/dimensions` | Turns on profiling of dimensions for next actions: `{}` - the whole database, `{"collections":["Tickets"]}` - these collections, `{"enabled":false}` - off |
 | `GET /profile/dimensions` | Dimensions which were called by the last `POST` of the session: order, number of calls, time, who stopped the chain. `?minMs=5` hides short calls |
 | `GET /dimensions/order` | Order of dimensions for each operation of the storage: `?collection=Tickets`, `&operation=Update2`. Nothing is executed |
 | `GET /logs` | Messages of `Log(...)`, requests and answers of `REST`, validation errors, for all actions since the start. `?after=12`, `?text=REST`, `?session=olga`, `?take=100`, `?full=true` |
+| `GET /search` | Finds a text in code, documents, layouts and files of the project: `?text=Status` |
 | `GET /context` | User, roles, URL tag, date, opened forms |
 | `POST /deploy` | Only on a server, see [RemoteApi.md](RemoteApi.md). Sandbox answers 400 |
 | `/scenario` | Records an AutoTesting scenario and publishes it, see [AutoTesting scenarios](#autotesting-scenarios) |
 | `POST /stop` | Stops the process |
 
-To work with another session add `"session":"olga"` to the body of `POST /event`, and `?session=olga` to `/form`, `/document`, `/dimensions`, `/database`, `/profile`, `/profile/dimensions`, `/dimensions/order` and `/context`. Without it the session `main` is used, only `/logs` returns messages of all sessions.
+To work with another session add `"session":"olga"` to the body of `POST /event`, and `?session=olga` to `/form`, `/html`, `/document`, `/dimensions`, `/database`, `/profile`, `/profile/dimensions`, `/dimensions/order` and `/context`. Without it the session `main` is used, only `/logs` returns messages of all sessions.
 
 `POST` needs the header `Content-Type: application/json`. The body can be `{}`.
 
@@ -284,6 +288,24 @@ A file goes to a control of the type `UploadFile`:
 
 `/form` shows what the user sees. Other requests show where it comes from. They do not change anything.
 
+They give the same information as the tabs of the right bottom panel of FractalStudio:
+
+| Tab | Request |
+|-----|---------|
+| Json | `/document` |
+| HTML | `/html` |
+| Events | `/profile`, `/profile/history` |
+| Logs | `/logs` |
+| Debug Calls | `/profile?calls=true` |
+| Profiler | `/profile/dimensions` |
+| Database | `/database` |
+| Sessions | `/sessions`, on a server with `?visitors=true` |
+| Context | `/context`, times of events and methods are in `/profile/history` |
+| Search | `/search?text=` |
+| AI Chat | No request, it only keeps messages which were typed there |
+
+**`/html`** returns `form`, `layout` (`null` for a standard form) and `html`. It is the form without the standard page around it, before scripts of the page work. It works in `None` too, so `@Name` which is not replaced can be found without a browser. For the result after scripts use [Browser](#browser).
+
 **`/document`** returns the document which the form shows, with attributes hidden from the user:
 
 ```json
@@ -328,7 +350,7 @@ It is the collection of the form in memory. For a page built with `ToCollection`
 }
 ```
 
-The example is shortened. `documents` are the same as in `/document?form=Name`: values in memory, with changes which are not saved yet. Forms are not refreshed by this request, so they are as the users see them now. `filter` and `parentPath` are added when the form has them.
+The example is shortened. `documents` are the same as in `/document?form=Name`: values in memory, with changes which are not saved yet. Forms are not refreshed by this request, so they are as the users see them now. `filter` and `parentPath` are added when the form has them. `unsavedChanges` has `insert`, `update` and `delete`: what the user changed on the form and did not save.
 
 **`/dimensions`** returns settings which are active for the form, together with those added from C# by `ExtendUIDimension` and similar methods:
 
@@ -367,10 +389,27 @@ Use it when a control is hidden, read only or refuses a value and it is not clea
 - `summary` is sorted by `selfMs`: look there first when an action is slow. A big `count` of `OnSecurityDimension` or `OnComputedDimension` with a query inside is a usual cause for a list.
 - `Handle result` is the lambda passed to `OpenForm`. Events are recorded also when the application does not override them.
 - `isInterrupted` means that the event did not finish, usually because of an error in it or in an event inside. `OnError`, called after the error, is then shown inside of the interrupted event.
-- `?calls=true` adds `calls`: a flat list of methods (`DocsWhere`, `.Select`, `.OpenForm`, `MessageBox`) and overridden events with `args` and `result`. Long texts and lists are cut. A method called inside of another method is not in the list.
+- `?calls=true` adds `calls`: a flat list of methods (`DocsWhere`, `.Select`, `.OpenForm`, `MessageBox`) and overridden events with `ms`, `args` and `result`. Long texts and lists are cut. A method called inside of another method is not in the list.
 - The first action after the start of the process is slower, code is compiled then. Repeat the action before comparing times.
-- Every `POST` which was executed replaces the profile. Requests with the status 400 and `GET` requests do not change it. Events of timers are not in it.
+- Every `POST` which was executed replaces the profile. Requests with the status 400 and `GET` requests do not change it. Events of timers are not in it, they are in `/profile/history`.
 - Parameters contain values of forms, passwords of demo users too.
+
+**`/profile/history`** shows the last 20 actions, so an earlier one can be read after the whole scenario by `/profile?number=12`:
+
+```json
+{
+  "actions": [
+    { "number": 11, "time": "2026-12-28T18:52:30", "session": "main", "action": "click Tickets", "ms": 41.5, "events": 12 },
+    { "number": 12, "time": "2026-12-28T18:52:41", "session": null, "action": null, "ms": null, "events": 2 }
+  ],
+  "events": [ { "name": "OnComputedDimension", "count": 8, "totalMs": 9.1, "avgMs": 1.14, "maxMs": 3.3 } ],
+  "methods": [ { "name": "DocsWhere", "count": 5, "totalMs": 6.2, "avgMs": 1.24, "maxMs": 2.8 } ]
+}
+```
+
+- `action` is `null` for events between actions, for example of a timer. They are collected when the next action or this request starts.
+- `events` and `methods` are totals of all shown actions. Time includes everything inside, so totals of nested events overlap.
+- `resetDatabase` clears the history, together with other sessions.
 
 **`/profile/dimensions`** shows which dimensions the last action called: order, number of calls and time. `/profile` answers what the code of the application did, this request answers what the platform did around it. It is turned off by default. Use it when:
 
@@ -453,6 +492,14 @@ The platform adds requests and answers of `REST`, Sandbox adds validation errors
 - `/start` and `resetDatabase` do not clear them.
 - Addresses and answers of `REST` can contain keys and personal data. Do not copy them to a report.
 - `Log` needs a build. To see values without a change of code look at `/profile?calls=true` first. Delete temporary `Log` calls after debugging.
+
+**`/search`** finds a text without letter case, for example where an attribute is used:
+
+```json
+{ "text": "NewTask", "total": 1, "files": [ { "section": "Code", "path": "TaskTrackerApplication.cs", "matches": 3, "lines": [ { "line": 46, "text": "case \"NewTask\":" } ] } ] }
+```
+
+`section` is `Code`, `Database`, `Layouts` or `Files`. It reads `.cs`, `.html`, `.css`, `.js` and `.json` files of the project, not the temporary database: changed documents are in `/database`. The first 5 lines of a file and the first 100 files are shown, `matches` and `total` count all.
 
 **`/context`** returns the user with roles, language and theme, `urlTag`, `now`, opened forms and other values of `Context`. Some of them are printed on forms, for example the name of the user.
 
@@ -669,7 +716,7 @@ In the report name the scenarios which were run, their results and what was not 
 
 ## What None mode does not check
 
-- **Html.** Files of `Layouts/` are not rendered, so an error in `@Name.Value`, a broken page and styles are not visible. Check them in the [browser](#browser).
+- **Html.** Actions do not render files of `Layouts/`. Look for an error in `@Name.Value` in `/html`, check the page and styles in the [browser](#browser).
 - **Which attributes are links in a layout.** The API lets you click any attribute of a form with a layout, even if the html has no link for it. A click in the browser needs a real link.
 - **Load.** Requests of all sessions are executed one by one, so races of parallel requests are not visible.
 - **Messages between applications.** `SendMessage` returns `false` in Sandbox.
