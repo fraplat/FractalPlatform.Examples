@@ -60,7 +60,8 @@ namespace FractalPlatform.Sandbox
         {
             var solutionPath = Utils.GetSolutionPath();
 
-            if (assemblyName.Contains(appName))
+            //the whole name, otherwise Chat is found in FractalPlatform.CorpChat
+            if (assemblyName.Equals($"FractalPlatform.{appName}", StringComparison.OrdinalIgnoreCase))
             {
                 var path = @$"{solutionPath}\{assemblyName}";
 

@@ -946,7 +946,7 @@
       "Dimensions": {
         "DocumentLabel": "Document",
         "Document": {
-          "Text": "{'Control':{'Provider':'Google','ClientID':'','RedirectUrl':''}}"
+          "Text": "{'Control':{'Providers':[{'Provider':'Google','ClientID':'','RedirectUrl':''}]}}"
         },
         "UILabel": "UI",
         "UI": {
@@ -954,7 +954,7 @@
         }
       },
       "Example": {
-        "Control": "{'Provider':'Google','ClientID':'','RedirectUrl':''}"
+        "Control": {"Providers": [{"Provider": "Google", "ClientID": "", "RedirectUrl": ""}]}
       }
     }
   ]
