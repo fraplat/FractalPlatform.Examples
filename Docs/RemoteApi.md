@@ -10,6 +10,7 @@ Requests, answers, events and recipes are the same, they are described in [Sandb
 - [Quick start](#quick-start)
 - [Key](#key)
 - [Deployment](#deployment)
+- [AutoTesting scenarios](#autotesting-scenarios)
 - [Differences from Sandbox](#differences-from-sandbox)
 - [Browser](#browser)
 - [Errors and their causes](#errors-and-their-causes)
@@ -20,6 +21,7 @@ Requests, answers, events and recipes are the same, they are described in [Sandb
 - **Deploy or change data on a server only when the user asked for it** and named the server and the application.
 - **The database is real.** Every `save`, `deleteRow` or click changes documents which users see. There is no copy and no undo. Emails, payments and messages are sent.
 - **`recreateDatabase=true` deletes all documents of users.** Send it only when the user directly asked to replace the data.
+- **A deployment replaces whole parts.** Never send one changed file of `Database/` or `Files/`: the others are deleted, see [Deployment](#deployment).
 - **Do not print the key** and do not write it to files of the repository, to an address or to a report.
 
 ## Quick start
@@ -53,49 +55,69 @@ Every request, also `GET /`, needs the header `DeploymentKey` with the deploymen
 
 ## Deployment
 
-`POST /deploy` takes a multipart form. The name of each file in the form is a part of the application, send only parts which are changed:
+**Each part of the application is replaced as a whole.** Send all files of the part, not only the changed ones. A part which is not sent is not changed.
 
-| Part | File |
+| Part | What is lost on the server when a file is not sent |
+|------|----------------------------------------------------|
+| Sources, `*.cs` in the root of the project | The file, so the build fails |
+| `Layouts/` | The layout |
+| `Files/` | The file, **also files which users uploaded** |
+| `Database/` | A collection which is not sent, **with all documents of users**. The same for its dimensions |
+
+Documents of the users stay only when the first document of their collection (`0000000001.json`) is sent. It is the sample for all others: they get its new attributes, and **attributes which are absent in it are deleted from all documents**. `?recreateDatabase=true` replaces documents too.
+
+Before the first change of `Database` or `Files` download a copy: `GET <server>/<App>/DownloadFile?fileType=Database` (`Files`, `Layouts`, `Code`) with the same header returns a zip.
+
+### Files in JSON
+
+`POST /deploy` with `Content-Type: application/json`. No archives and no local files are needed:
+
+```json
+{
+  "files": [
+    { "path": "TaskTrackerApplication.cs", "text": "using FractalPlatform.Client.App; ..." },
+    { "path": "Database/Tasks/Document/0000000001.json", "text": "{\"Title\":\"First task\"}" },
+    { "path": "Database/Tasks/UI/Document/0000000000.json", "text": "{...}" },
+    { "path": "Layouts/Tasks.html", "text": "<div>...</div>" },
+    { "path": "Files/logo.png", "base64": "iVBORw0KGgo=" }
+  ]
+}
+```
+
+- Paths are the same as in the project. `.cs` files are allowed only in its root, other files only in `Database/`, `Files/` and `Layouts/`. Do not send `.csproj`, `README.md`, `bin` and `obj`.
+- `text` is a string, also for JSON documents. Use `base64` for images and other binary files.
+- The server checks the whole request before the deployment. After a wrong path nothing is changed.
+- The limit is 64 MB. Send zip files for more.
+
+### Zip files
+
+A multipart form, the name of each file in the form is a part. The content of the folder is in the root of the zip:
+
+| Name | File |
 |------|------|
-| `Databases` | Zip with the content of `Database/` (folders of collections are in the root of the zip) |
-| `Files` | Zip with the content of `Files/` |
-| `Layouts` | Zip with the content of `Layouts/` |
-| `Sources` | Zip with `.cs` files only, the server builds them. Rule 5 of [AGENTS.md](../AGENTS.md) is checked here |
-| `Assembly` | The built `FractalPlatform.<App>.dll`. The account needs a permission for it (`IsDirectAssemblyDeploymentAllowed`), send it instead of `Sources` |
-
-`?recreateDatabase=true` replaces all data. By default documents on the server stay.
+| `Databases` | Zip of `Database/` |
+| `Files` | Zip of `Files/` |
+| `Layouts` | Zip of `Layouts/` |
+| `Sources` | Zip with `.cs` files only |
+| `Assembly` | The built `FractalPlatform.<App>.dll` instead of `Sources`. The account needs a permission for it (`IsDirectAssemblyDeploymentAllowed`) |
 
 ```bash
-P=Projects/FractalPlatform.TaskTracker
-python - "$P" <<'EOF'
-import sys, os, zipfile
-root = sys.argv[1]
-def pack(name, folder, only_cs=False):
-    with zipfile.ZipFile(name, "w", zipfile.ZIP_DEFLATED) as z:
-        for path, dirs, files in os.walk(folder):
-            dirs[:] = [d for d in dirs if d not in ("bin", "obj")]
-            for f in files:
-                if not only_cs or f.endswith(".cs"):
-                    full = os.path.join(path, f)
-                    z.write(full, os.path.relpath(full, folder))
-pack("database.zip", os.path.join(root, "Database"))
-pack("sources.zip", root, True)
-EOF
 curl -s -H "$H" -F "Databases=@database.zip" -F "Sources=@sources.zip" "$U/deploy"
-rm database.zip sources.zip
 ```
+
+`zip -qr` on Linux and macOS or `tar.exe -a -c -f database.zip -C Database .` on Windows makes such files.
+
+### Answer
 
 ```json
 { "ok": true, "application": "TaskTracker", "deployed": ["Databases", "Sources"] }
 ```
 
-- Parts are always deployed in the order of the table, it does not depend on the order in the form.
+- Parts are deployed in the order `Databases`, `Files`, `Layouts`, `Sources`, `Assembly`.
 - After an error the rest is not deployed: `deployed` has parts which are already on the server, `error.message` has the reason or the log of the build.
 - The application may be new, then it does not need to exist on the server.
 - A deployment closes all sessions of the application, also of its users. Call `POST /start` after it.
-- `Sources` are built by a separate service of the server, it takes up to 30 seconds.
-
-`GET <server>/<App>/DownloadFile?fileType=Database` (`Files`, `Layouts`, `Code`) with the same header returns a zip from the server. Make a copy of the database this way before `recreateDatabase=true`.
+- Sources are built by a separate service of the server, it takes up to 30 seconds. Rule 5 of [AGENTS.md](../AGENTS.md) is checked here.
 
 ### Check after a deployment
 
@@ -107,6 +129,26 @@ rm database.zip sources.zip
 
 Open and read forms. Do not save test documents unless the user agreed; delete them afterwards.
 
+## AutoTesting scenarios
+
+An agent can record a scenario on the server, without Sandbox. Requests are the same as in [Sandbox.md](Sandbox.md#autotesting-scenarios), `post` is from [Quick start](#quick-start):
+
+```bash
+post /scenario/start '{"name":"TaskTracker - New task"}'
+post /event '{"event":"click","control":"NewTask"}'
+post /event '{"event":"save","values":{"Title":"First task"}}'
+post /scenario/stop '{}'
+post /scenario/publish '{}'
+```
+
+`publish` saves the scenario in FractalPortal -> Testing -> Scenarios of the same server and returns its `docID`. After an error it can be sent again. When the name is used (`ER-1306`), cancel the scenario and record it with another name.
+
+- **The recording works with a copy of the real database** taken at `/scenario/start`, so data of users is not changed. The scenario keeps this copy, with data of users too.
+- Only the database is copied. Files written by the application, `REST` requests and messages to users are real during the recording.
+- `/scenario/start` closes other sessions and the browser of the API. `/browser/*` is refused until `/scenario/stop`. After it the next request opens the application on the real database.
+- `/stop`, a deployment and a long pause without requests (`SessionTimeoutMinutes`) can remove a scenario which is not published.
+- **A run replaces the real database of the application by the copy of the scenario**: changes made after the recording are lost. The API does not run scenarios, but `runEvery` does it by a schedule. Leave `Never` on a server with real data, unless the user asked for it.
+
 ## Differences from Sandbox
 
 | | Sandbox | Server |
@@ -115,6 +157,7 @@ Open and read forms. Do not save test documents unless the user agreed; delete t
 | `DeploymentKey` | not checked, can be absent | required |
 | Database | a temporary copy | the real one |
 | `POST /start` with `resetDatabase` | takes a fresh copy | refused with 400 |
+| `/scenario/*` | records on a copy of the database of the project, sends the scenario to `BaseUrl` | records on a copy of the real database, saves the scenario on this server |
 | `POST /deploy` | refused with 400: build the project and start Sandbox again | deploys parts of the application |
 | `POST /stop` | ends the process | closes sessions and the browser of the API, users do not notice it |
 | The session `main` | opened at the start | opened by the first request which needs it |
