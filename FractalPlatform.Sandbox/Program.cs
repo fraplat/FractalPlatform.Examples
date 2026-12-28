@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -89,6 +90,31 @@ namespace FractalPlatform.Sandbox
 
                 return null;
             }
+        }
+
+        //a local server builds the project again when a scenario is published, so the file must not be locked
+        static Assembly LoadWithoutLock(string filePath)
+        {
+            static Assembly load(string path)
+            {
+                var symbolsPath = Path.ChangeExtension(path, ".pdb");
+
+                return Assembly.Load(
+                    File.ReadAllBytes(path),
+                    File.Exists(symbolsPath) ? File.ReadAllBytes(symbolsPath) : null);
+            }
+
+            var folder = Path.GetDirectoryName(filePath);
+            var loaded = new ConcurrentDictionary<string, Assembly>(); //the same dll loaded twice has different types
+
+            AppDomain.CurrentDomain.AssemblyResolve += (sender, e) =>
+            {
+                var path = Path.Combine(folder, $"{new AssemblyName(e.Name).Name}.dll");
+
+                return File.Exists(path) ? loaded.GetOrAdd(path, load) : null;
+            };
+
+            return load(filePath);
         }
 
         static bool IsAssemblyHasApp(string assemblyFile, string appName)
@@ -269,6 +295,7 @@ namespace FractalPlatform.Sandbox
             apiServer = new ApiServer(
                 sessions,
                 browserApi,
+                null,
                 () => window.BeginInvoke(window.Close));
 
             Console.CancelKeyPress += (sender, e) =>
@@ -305,7 +332,7 @@ namespace FractalPlatform.Sandbox
             {
                 var userSession = CreateSession(
                     type,
-                    instance == null ? databaseCopy.Create() : null,
+                    instance == null ? databaseCopy.Create(request.SnapshotPath) : null,
                     instance,
                     dbName,
                     request.Tag);
@@ -331,14 +358,16 @@ namespace FractalPlatform.Sandbox
                 onCreated?.Invoke(userSession);
 
                 return userSession;
-            });
+            },
+            databaseCopy.CreateSnapshot);
         }
 
         static void RunNone(
             Type type,
             Options options,
             string workingFolder,
-            string dbName)
+            string dbName,
+            string assemblyFile)
         {
             using var databaseCopy = new DatabaseCopy(
                 workingFolder,
@@ -356,6 +385,10 @@ namespace FractalPlatform.Sandbox
             using var server = new ApiServer(
                 sessions,
                 null,
+                new ScenarioPublisher(
+                    options.BaseUrl,
+                    options.DeploymentKey,
+                    assemblyFile),
                 stopEvent.Set);
 
             Console.CancelKeyPress += (sender, e) =>
@@ -394,6 +427,9 @@ namespace FractalPlatform.Sandbox
                     case "--InterfaceType":
                         options.InterfaceType = Enum.Parse<InterfaceType>(parts[1], true);
                         break;
+                    case "--BaseUrl":
+                        options.BaseUrl = parts[1];
+                        break;
                     case "--UrlTag":
                         options.UrlTag = parts[1];
                         break;
@@ -404,7 +440,7 @@ namespace FractalPlatform.Sandbox
                         options.ShowWindow = bool.Parse(parts[1]);
                         break;
                     default:
-                        throw new ArgumentException($"Unknown argument '{arg}'. Use --AppName=, --InterfaceType=, --UrlTag=, --Api=true or --ShowWindow=true.");
+                        throw new ArgumentException($"Unknown argument '{arg}'. Use --AppName=, --InterfaceType=, --BaseUrl=, --UrlTag=, --Api=true or --ShowWindow=true.");
                 }
             }
         }
@@ -448,7 +484,9 @@ namespace FractalPlatform.Sandbox
             var filePath = @$"{FindAssemblyPath(assemblyName)}\bin\Release\net11.0\{assemblyFile}";
 #endif
 
-                var assembly = Assembly.LoadFrom(filePath);
+                var assembly = options.InterfaceType == InterfaceType.None ?
+                                LoadWithoutLock(filePath) :
+                                Assembly.LoadFrom(filePath);
 
                 Type type;
                 string workingFolder;
@@ -525,7 +563,8 @@ namespace FractalPlatform.Sandbox
                             type,
                             options,
                             workingFolder,
-                            existingDbName);
+                            existingDbName,
+                            assemblyFile);
                     }
 
                     Console.WriteLine("Application closed.");

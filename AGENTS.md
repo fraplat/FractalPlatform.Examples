@@ -12,7 +12,7 @@ How to run an application and test it through the REST API is in [Docs/Sandbox.m
 | `FractalPlatform.Examples/Applications/` | Small examples, all in one assembly |
 | `Bin/` | Compiled platform. Read only |
 | `FractalPlatform.Sandbox/` | Runs one application locally, as WinForms, web pages or without interface, with a REST API for tests of forms and pages (`InterfaceType` in `appsettings.json`) |
-| `FractalPlatform.Deployment/` | Uploads applications to a server. Never start it unless the user asks |
+| `FractalPlatform.Deployment/` | Uploads applications to a server. Never start it unless the user asks. `POST /scenario/publish` of Sandbox starts it too when the application is not on the server |
 
 The source code of the platform is in another repository, `FractalPlatform`. When it is checked out next to this one, its reference documents are in `../FractalPlatform/src/FractalPlatform.Client.WebApp/Applications/Vibe/Docs/2. Spec/`:
 `Core/DQL.md` (query language), `Dimensions/<Name>.md`, `Features/<Name>.md`.
@@ -36,6 +36,7 @@ Run and debug the application only when the user wants it at this stage. Follow 
 - Own layouts: when the logic works, start `--InterfaceType=Web --Api=true` once and check pages with the width 1280 and 390. Read `/browser/layout` first, take screenshots when it has no problems.
 - Run a whole scenario by one command, not a command for each request.
 - Rebuild only after a change of C#. Data and dimensions need `{"resetDatabase":true}`, layouts need `/browser/reload`. Stop Sandbox before a build.
+- Record an AutoTesting scenario for FractalPortal only when the user asks for it, see [AutoTesting scenarios](Docs/Sandbox.md#autotesting-scenarios). A request to publish it also allows the first deployment of this application, name the server in the report.
 
 ## Hard rules
 

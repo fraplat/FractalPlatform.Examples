@@ -34,6 +34,11 @@ namespace FractalPlatform.Sandbox.Web
 
         private readonly Action<Exception> _onError;
 
+        /// <summary>
+        /// Uploaded files work like in AutoTesting of the platform: their names are constant and they are not saved.
+        /// </summary>
+        public bool IsRecording { get; set; }
+
         private double _totalMs;
 
         private double _renderMs;
@@ -476,7 +481,9 @@ namespace FractalPlatform.Sandbox.Web
 
                 if (string.IsNullOrEmpty(newFileName))
                 {
-                    newFileName = $"{FileHelper.CreateUniqueFileName(false)}{System.IO.Path.GetExtension(x.FileName)}";
+                    newFileName = IsRecording ?
+                                    $"{FileHelper.CreateUniqueFileName(true)}.{System.IO.Path.GetExtension(x.FileName)}" : //the second dot is the same as in the platform
+                                    $"{FileHelper.CreateUniqueFileName(false)}{System.IO.Path.GetExtension(x.FileName)}";
                 }
 
                 return new UploadFileInfo(x.FileName, newFileName, x.ContentType, x.Length);
@@ -497,6 +504,11 @@ namespace FractalPlatform.Sandbox.Web
                 }
 
                 overrideFileNames[fileInfo.FileName] = fileInfo.NewFileName;
+
+                if (IsRecording)
+                {
+                    continue;
+                }
 
                 var directory = _userSession.Application.GetFilesPath();
 

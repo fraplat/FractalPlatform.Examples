@@ -18,6 +18,7 @@ How to write an application is in [ProjectGuide.md](ProjectGuide.md), short rule
 - [Events](#events)
 - [Post data](#post-data)
 - [Reading data](#reading-data)
+- [AutoTesting scenarios](#autotesting-scenarios)
 - [Browser](#browser)
 - [Recipes](#recipes)
 - [What to check](#what-to-check)
@@ -74,7 +75,7 @@ Do not repeat in `Web` what was checked in `None`: both use the same forms and e
 | Documents and dimensions in `Database/` | `POST /start` with `{"resetDatabase":true}`. No build, no restart |
 | C# | `POST /stop`, build the project of the application only, start again |
 
-Stop **every** Sandbox of this application before a build. A running one holds the dll: the build waits for more than 10 seconds and fails.
+Stop **every** Sandbox of this application before a build. In `Web` a running one holds the dll: the build waits for more than 10 seconds and fails. In `None` the build works, but the running Sandbox still has the old code.
 
 ## Quick start
 
@@ -90,7 +91,7 @@ FractalPlatform.Sandbox/bin/Debug/net11.0-windows7.0/FractalPlatform.Sandbox.exe
 
 Sandbox is built only once, until its own code or `appsettings.json` is changed. `dotnet run --project FractalPlatform.Sandbox -- ...` also works, but it checks the build each time: 4 seconds instead of 1.
 
-Arguments replace values of `appsettings.json` for this run only, so do not edit that file for a test: `--AppName=`, `--InterfaceType=`, `--UrlTag=` (the part of the address after `?tag=`).
+Arguments replace values of `appsettings.json` for this run only, so do not edit that file for a test: `--AppName=`, `--InterfaceType=`, `--BaseUrl=` (the server for [scenarios](#autotesting-scenarios)), `--UrlTag=` (the part of the address after `?tag=`).
 
 Wait for this line, the address is in it. The port is the first free one from 8123, so do not hardcode it. Several Sandboxes can work at the same time, each has its own port and its own copy of the database:
 
@@ -165,6 +166,7 @@ What to do after a change of code, data or layouts is in [Strategy](#what-to-do-
 | `GET /dimensions/order` | Order of dimensions for each operation of the storage: `?collection=Tickets`, `&operation=Update2`. Nothing is executed |
 | `GET /logs` | Messages of `Log(...)`, requests and answers of `REST`, validation errors, for all actions since the start. `?after=12`, `?text=REST`, `?session=olga`, `?take=100`, `?full=true` |
 | `GET /context` | User, roles, URL tag, date, opened forms |
+| `/scenario` | Records an AutoTesting scenario and publishes it, see [AutoTesting scenarios](#autotesting-scenarios) |
 | `POST /stop` | Stops the process |
 
 To work with another session add `"session":"olga"` to the body of `POST /event`, and `?session=olga` to `/form`, `/document`, `/dimensions`, `/database`, `/profile`, `/profile/dimensions`, `/dimensions/order` and `/context`. Without it the session `main` is used, only `/logs` returns messages of all sessions.
@@ -451,6 +453,34 @@ The platform adds requests and answers of `REST`, Sandbox adds validation errors
 
 **`/context`** returns the user with roles, language and theme, `urlTag`, `now`, opened forms and other values of `Context`. Some of them are printed on forms, for example the name of the user.
 
+## AutoTesting scenarios
+
+A scenario is a recorded session of a user which FractalPortal replays and compares page by page. Sandbox records it with the same code as the platform, then sends it to a server, where it is shown in FractalPortal -> Testing -> Scenarios. It works only with `--InterfaceType=None`.
+
+| Request | What it does |
+|---------|--------------|
+| `POST /scenario/start` | Opens the application on a fresh database and starts the recording. `name` is required and unique on the server. Optional: `description`, `tag`, `now`, `checkResult` (`AttrsAndValuesTheSame` by default, `None`, `NoExceptions`, `PageNameTheSame`, `CountAttrsTheSame`, `AttrsTheSame`), `runEvery` (`Never` by default, `Day`, `Week`, `Month`) |
+| `GET /scenario` | Recorded steps |
+| `POST /scenario/stop` | Finishes the recording |
+| `POST /scenario/cancel` | Forgets the scenario |
+| `POST /scenario/publish` | Sends the stopped scenario to the server. After an error it can be sent again |
+
+```bash
+post /scenario/start '{"name":"TaskTracker - New task"}'
+post /event '{"event":"click","control":"NewTask"}'
+post /event '{"event":"save","values":{"Title":"First task","Priority":"High"}}'
+post /scenario/stop '{}'
+post /scenario/publish '{}'
+```
+
+- Debug the steps with `POST /start` first, record them when they work. A scenario stores what the application did, its errors too.
+- **The scenario has its own database**: a snapshot of `Database/` of the project at `/scenario/start`. The server restores it before each run of this scenario, other scenarios are not affected.
+- The server is `BaseUrl` of `appsettings.json`, `--BaseUrl=` replaces it for one run. `DeploymentKey` is needed as for a deployment.
+- **An application which is not on the server is deployed first**: its code, database, layouts and files. For it `FractalPlatform.Deployment` has to be built. An application which is there is not changed, so if its code is older than the local one, the scenario can fail: ask the user to deploy it.
+- `publish` does not run the scenario. **A run replaces the database of the application on that server** with the database of the scenario. Run it on a local platform, not on a server with real data.
+- Only the session `main` is recorded.
+- A file uploaded during the recording is not saved, only its name gets into the scenario.
+
 ## Browser
 
 When to use it is in [Strategy](#strategy).
@@ -632,7 +662,7 @@ In the report name the scenarios which were run, their results and what was not 
 | `Application does not have opened forms` | The application closed its last form or `OnStart` failed. `POST /start` returns the error |
 | `POST needs the header 'Content-Type: application/json'` | `curl -d` sends another type without `-H` |
 | Changes of code are not visible | The application was not built, or Sandbox was not started again |
-| `MSB3021`, `MSB3027 Could not copy` in a build | Sandbox with this application is still running: `POST /stop`, then build |
+| `MSB3021`, `MSB3027 Could not copy` in a build | Sandbox with this application is still running in `Web`: `POST /stop`, then build |
 
 ## What None mode does not check
 

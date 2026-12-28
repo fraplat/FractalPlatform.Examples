@@ -1,3 +1,4 @@
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
@@ -23,6 +24,12 @@ namespace FractalPlatform.Sandbox.Api
         public DateTime? Now { get; set; }
 
         public bool ResetDatabase { get; set; }
+
+        /// <summary>
+        /// Snapshot for the recording of a scenario, the fresh copy is made from it.
+        /// </summary>
+        [JsonIgnore]
+        public string SnapshotPath { get; set; }
     }
 
     public class EventRequest

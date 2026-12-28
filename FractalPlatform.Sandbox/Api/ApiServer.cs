@@ -36,6 +36,14 @@ namespace FractalPlatform.Sandbox.Api
                 "GET /context": "user, roles, url tag, date and opened forms",
                 "POST /stop": "stop the process"
               },
+              "scenario": {
+                "about": "only for --InterfaceType=None: records an AutoTesting scenario for FractalPortal. Between start and stop use POST /event as usual, each event is a step",
+                "POST /scenario/start": "open the application on a fresh database and start the recording: {\"name\":\"Shop - Buy\"}. Optional: \"description\", \"tag\", \"now\", \"checkResult\":\"AttrsAndValuesTheSame\" (None, NoExceptions, PageNameTheSame, CountAttrsTheSame, AttrsTheSame), \"runEvery\":\"Never\" (Day, Week, Month)",
+                "GET /scenario": "recorded steps",
+                "POST /scenario/stop": "finish the recording. Body: {}",
+                "POST /scenario/cancel": "forget the scenario. Body: {}",
+                "POST /scenario/publish": "send the scenario and its database to the server from BaseUrl. An application which is not there is deployed first. Body: {}"
+              },
               "browser": {
                 "about": "only for --InterfaceType=Web --Api=true: the real page of the active form. selector is a CSS selector, instead of it text finds an element by its caption",
                 "GET /browser/screenshot": "PNG image. ?width=390&height=844 - another size of the screen, ?full=true - the whole page, ?selector=#frm - one element",
@@ -73,6 +81,8 @@ namespace FractalPlatform.Sandbox.Api
 
         private readonly BrowserApi _browser;
 
+        private readonly ScenarioPublisher _publisher;
+
         private readonly Action _stop;
 
         private readonly WebApplication _webApp;
@@ -83,11 +93,14 @@ namespace FractalPlatform.Sandbox.Api
         public ApiServer(
             ApiSessions sessions,
             BrowserApi browser,
+            ScenarioPublisher publisher,
             Action stop)
         {
             _sessions = sessions;
 
             _browser = browser;
+
+            _publisher = publisher;
 
             _stop = stop;
 
@@ -357,6 +370,11 @@ namespace FractalPlatform.Sandbox.Api
                         _sessions.Start(startRequest);
             }
 
+            if (request.Path.StartsWithSegments("/scenario"))
+            {
+                return await ExecuteScenario(request);
+            }
+
             if (IsRoute(request, "POST", "/event"))
             {
                 var eventRequest = await ReadBody<EventRequest>(request);
@@ -409,6 +427,47 @@ namespace FractalPlatform.Sandbox.Api
             if (IsRoute(request, "POST", "/stop"))
             {
                 return new JObject { ["ok"] = true };
+            }
+
+            throw new ApiException($"{request.Method} {request.Path} is not found. GET / returns the list of endpoints.");
+        }
+
+        private async Task<JObject> ExecuteScenario(HttpRequest request)
+        {
+            if (_browser != null)
+            {
+                throw new ApiException("Scenarios are recorded only with --InterfaceType=None.");
+            }
+
+            if (IsRoute(request, "GET", "/scenario"))
+            {
+                return _sessions.ReadScenario();
+            }
+
+            if (IsRoute(request, "POST", "/scenario/start"))
+            {
+                return _sessions.StartScenario(await ReadBody<ScenarioStartRequest>(request));
+            }
+
+            if (IsRoute(request, "POST", "/scenario/stop"))
+            {
+                return _sessions.StopScenario();
+            }
+
+            if (IsRoute(request, "POST", "/scenario/cancel"))
+            {
+                return _sessions.CancelScenario();
+            }
+
+            if (IsRoute(request, "POST", "/scenario/publish"))
+            {
+                var recording = _sessions.GetStoppedScenario();
+
+                var result = await _publisher.Publish(recording);
+
+                _sessions.RemoveScenario(recording); //after an error it can be published again
+
+                return result;
             }
 
             throw new ApiException($"{request.Method} {request.Path} is not found. GET / returns the list of endpoints.");

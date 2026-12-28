@@ -1,4 +1,5 @@
 using FractalPlatform.Client.Sessions;
+using FractalPlatform.Client.Testing;
 using FractalPlatform.Database.Engine;
 using Newtonsoft.Json.Linq;
 using System;
@@ -22,12 +23,21 @@ namespace FractalPlatform.Sandbox.Api
 
         private readonly ApplicationLogs _logs = new ApplicationLogs();
 
+        private readonly Func<string> _createSnapshot;
+
         private FractalPlatformInstance _instance;
 
+        private ScenarioRecording _recording;
+
         /// <param name="createSession">Creates an application on the given database, null is a request for a fresh copy</param>
-        public ApiSessions(Func<StartRequest, FractalPlatformInstance, UserSession> createSession)
+        /// <param name="createSnapshot">Copies the database of the project for a scenario</param>
+        public ApiSessions(
+            Func<StartRequest, FractalPlatformInstance, UserSession> createSession,
+            Func<string> createSnapshot)
         {
             _createSession = createSession;
+
+            _createSnapshot = createSnapshot;
         }
 
         /// <summary>
@@ -37,9 +47,142 @@ namespace FractalPlatform.Sandbox.Api
         {
             lock (_lock)
             {
+                if (_recording is { IsStopped: false })
+                {
+                    throw new ApiException("A scenario is recorded, it has only one session. Call POST /scenario/stop or POST /scenario/cancel first.");
+                }
+
                 return Create(request).Start();
             }
         }
+
+        /// <summary>
+        /// Opens the application on a fresh database and records next events of the user.
+        /// </summary>
+        public JObject StartScenario(ScenarioStartRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.Name))
+            {
+                throw new ApiException("'name' of the scenario is required.");
+            }
+
+            if (request.CheckResult == CheckResultType.PageContentTheSame)
+            {
+                throw new ApiException("'PageContentTheSame' is not supported: html is not rendered here. Use 'AttrsAndValuesTheSame'.");
+            }
+
+            lock (_lock)
+            {
+                if (_recording != null)
+                {
+                    throw new ApiException($"Scenario '{_recording.Scenario.Name}' is not published. Call POST /scenario/publish or POST /scenario/cancel first.");
+                }
+
+                var now = request.Now ?? DateTime.Now;
+
+                now = new DateTime(now.Ticks - now.Ticks % TimeSpan.TicksPerSecond); //the scenario keeps seconds only
+
+                var snapshotPath = _createSnapshot();
+
+                var session = Create(new StartRequest
+                {
+                    Tag = request.Tag,
+                    Now = now,
+                    ResetDatabase = true,
+                    SnapshotPath = snapshotPath
+                });
+
+                _recording = new ScenarioRecording(
+                    new Scenario
+                    {
+                        Name = request.Name,
+                        Description = request.Description ?? string.Empty,
+                        AppName = session.AppName,
+                        OnDate = now,
+                        CheckResult = request.CheckResult,
+                        RunEvery = request.RunEvery
+                    },
+                    snapshotPath);
+
+                session.SetRecording(_recording);
+
+                return session.Start();
+            }
+        }
+
+        public JObject ReadScenario()
+        {
+            lock (_lock)
+            {
+                return FindRecording().Read();
+            }
+        }
+
+        public JObject StopScenario()
+        {
+            lock (_lock)
+            {
+                var recording = FindRecording();
+
+                recording.IsStopped = true;
+
+                FindSession(null).SetRecording(null);
+
+                return recording.Read();
+            }
+        }
+
+        public JObject CancelScenario()
+        {
+            lock (_lock)
+            {
+                var recording = FindRecording();
+
+                FindSession(null).SetRecording(null);
+
+                _recording = null;
+
+                return new JObject
+                {
+                    ["ok"] = true,
+                    ["canceled"] = recording.Scenario.Name
+                };
+            }
+        }
+
+        /// <returns>The recording which is ready for a server</returns>
+        public ScenarioRecording GetStoppedScenario()
+        {
+            lock (_lock)
+            {
+                var recording = FindRecording();
+
+                if (!recording.IsStopped)
+                {
+                    throw new ApiException("The scenario is still recorded. Call POST /scenario/stop first.");
+                }
+
+                if (recording.Error != null)
+                {
+                    throw new ApiException($"The scenario has an error and can not pass, record it again. {recording.Error}");
+                }
+
+                return recording;
+            }
+        }
+
+        public void RemoveScenario(ScenarioRecording recording)
+        {
+            lock (_lock)
+            {
+                if (_recording == recording)
+                {
+                    _recording = null;
+                }
+            }
+        }
+
+        private ScenarioRecording FindRecording() => _recording ?? throw new ApiException("There is no scenario. Start it by POST /scenario/start with {\"name\":\"...\"}.");
 
         /// <summary>
         /// The same, but the application is started by the first request of a browser.

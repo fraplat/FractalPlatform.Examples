@@ -32,7 +32,10 @@ namespace FractalPlatform.Sandbox
         /// Raises an event and refreshes the active form. Errors of the application are thrown to the caller.
         /// </summary>
         /// <param name="action">Returns true when a browser would be redirected: a list has to read data for a new page or filter</param>
-        public void Execute(Func<UserSession, bool> action)
+        /// <param name="onCompleted">Called for the refreshed form with the result of the action</param>
+        public void Execute(
+            Func<UserSession, bool> action,
+            Action<bool> onCompleted = null)
         {
             lock (UserSession.Application.Instance) //timers work in another thread
             {
@@ -42,6 +45,8 @@ namespace FractalPlatform.Sandbox
 
                 if (!UserSession.HasForms)
                 {
+                    onCompleted?.Invoke(needRedirect);
+
                     return;
                 }
 
@@ -58,6 +63,8 @@ namespace FractalPlatform.Sandbox
                 }
 
                 UserSession.RefreshForm();
+
+                onCompleted?.Invoke(needRedirect);
             }
         }
 

@@ -39,6 +39,10 @@ namespace FractalPlatform.Sandbox.Api
 
         private Profile _profile;
 
+        private ScenarioRecording _recording;
+
+        public string AppName => _session.UserSession.Application.Name;
+
         public DateTime CreatedOn => _session.UserSession.OnCreatedDate;
 
         public ApiSession(
@@ -58,11 +62,21 @@ namespace FractalPlatform.Sandbox.Api
             return ExecuteWithProfile(
                 x =>
                 {
+                    _recording?.AddStart(x);
+
                     x.Application.Start();
 
-                    return false;
+                    return _recording != null; //the page of a browser also reads calculated data again
                 },
                 "start");
+        }
+
+        /// <param name="recording">Null stops the recording</param>
+        public void SetRecording(ScenarioRecording recording)
+        {
+            _recording = recording;
+
+            _session.Manager.IsRecording = recording != null;
         }
 
         /// <summary>
@@ -232,7 +246,17 @@ namespace FractalPlatform.Sandbox.Api
                     app.Name,
                     actionName))
                 {
-                    result = Execute(action);
+                    result = Execute(
+                        action,
+                        false,
+                        needRedirect => _recording?.Complete(
+                            _session.UserSession,
+                            needRedirect));
+
+                    if (result["error"] is JObject error)
+                    {
+                        _recording?.Fail((string)error["message"]);
+                    }
                 }
 
                 var time = stopwatch.Elapsed.TotalMilliseconds;
@@ -340,7 +364,8 @@ namespace FractalPlatform.Sandbox.Api
 
         private JObject Execute(
             Func<UserSession, bool> action,
-            bool isHiddenIncluded = false)
+            bool isHiddenIncluded = false,
+            Action<bool> onCompleted = null)
         {
             JObject error = null;
 
@@ -348,7 +373,9 @@ namespace FractalPlatform.Sandbox.Api
 
             try
             {
-                _session.Execute(action);
+                _session.Execute(
+                    action,
+                    onCompleted);
             }
             catch (Exception ex)
             {
@@ -466,7 +493,8 @@ namespace FractalPlatform.Sandbox.Api
 
             foreach (var pair in request.Values)
             {
-                formData[FindValueName(form, pair.Key)] = ToPostValue(pair.Value);
+                formData[FindValueName(form, pair.Key)] = ToPostValue(pair.Value)?.Replace("\r\n", "\n")
+                                                                               .Replace("\n", "\r\n"); //a browser always sends \r\n
             }
 
             var files = CreateFiles(
@@ -474,10 +502,19 @@ namespace FractalPlatform.Sandbox.Api
                 request.Files,
                 formData);
 
-            Func<bool> post(string btn) => () => manager.DoAction(
-                btn,
-                formData,
-                files);
+            Func<bool> post(string btn) => () =>
+            {
+                _recording?.AddAction(
+                    form.Name,
+                    btn,
+                    formData,
+                    files.Select(x => x.FileName));
+
+                return manager.DoAction(
+                    btn,
+                    formData,
+                    files);
+            };
 
             switch (eventName)
             {
@@ -500,6 +537,13 @@ namespace FractalPlatform.Sandbox.Api
                     Check(int.TryParse(request.Value, out var page) && page >= 0, "Write number of the page to 'value'.");
                     return () =>
                     {
+                        _recording?.AddIndex(
+                            _session.UserSession,
+                            form.Name,
+                            null,
+                            null,
+                            page);
+
                         manager.MovePage(page);
 
                         return true;
@@ -558,6 +602,13 @@ namespace FractalPlatform.Sandbox.Api
 
                     return () =>
                     {
+                        _recording?.AddIndex(
+                            _session.UserSession,
+                            form.Name,
+                            name,
+                            openIndex,
+                            null);
+
                         manager.Click(
                             name,
                             openIndex);
