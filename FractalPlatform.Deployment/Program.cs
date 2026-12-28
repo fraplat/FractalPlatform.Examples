@@ -635,6 +635,8 @@ namespace FractalPlatform.Deployment
 				Console.ForegroundColor = ConsoleColor.Red;
 				Console.WriteLine($"Error: {ex.Message}");
 
+				Environment.ExitCode = 1;
+
 				if (args.Length == 0)
 				{
 					Console.ReadKey();

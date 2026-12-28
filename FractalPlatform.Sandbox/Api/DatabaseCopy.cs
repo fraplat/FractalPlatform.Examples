@@ -36,7 +36,8 @@ namespace FractalPlatform.Sandbox.Api
         }
 
         /// <returns>Working folder with a fresh copy, the previous one can be still used by a timer</returns>
-        public string Create()
+        /// <param name="snapshotPath">Null copies the database of the project</param>
+        public string Create(string snapshotPath = null)
         {
             var workingFolder = Path.Combine(_rootPath, (++_number).ToString());
 
@@ -45,11 +46,28 @@ namespace FractalPlatform.Sandbox.Api
             if (_dbName != null)
             {
                 Copy(
-                    Path.Combine(_workingFolder, _dbName),
+                    snapshotPath ?? Path.Combine(_workingFolder, _dbName),
                     Path.Combine(workingFolder, _dbName));
             }
 
             return workingFolder;
+        }
+
+        /// <returns>Files of the database which are not changed by the application</returns>
+        public string CreateSnapshot()
+        {
+            var path = Path.Combine(_rootPath, $"snapshot{++_number}");
+
+            Directory.CreateDirectory(path);
+
+            if (_dbName != null)
+            {
+                Copy(
+                    Path.Combine(_workingFolder, _dbName),
+                    path);
+            }
+
+            return path;
         }
 
         private static void Copy(

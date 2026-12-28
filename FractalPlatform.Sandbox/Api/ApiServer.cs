@@ -15,6 +15,8 @@ namespace FractalPlatform.Sandbox.Api
     /// </summary>
     public sealed class ApiServer : IApiHost, IDisposable
     {
+        private readonly ScenarioPublisher _publisher;
+
         private readonly Action _stop;
 
         private readonly WebApplication _webApp;
@@ -26,13 +28,17 @@ namespace FractalPlatform.Sandbox.Api
         public BrowserApi Browser { get; }
 
         /// <param name="browser">Null when the application works without web pages</param>
+        /// <param name="publisher">Null when scenarios are not recorded</param>
         /// <param name="stop">Called by POST /stop when the answer is already sent</param>
         public ApiServer(
             ApiSessions sessions,
             BrowserApi browser,
+            ScenarioPublisher publisher,
             Action stop)
         {
             Browser = browser;
+
+            _publisher = publisher;
 
             _stop = stop;
 
@@ -105,6 +111,8 @@ namespace FractalPlatform.Sandbox.Api
                                                     throw new ApiException("There is no browser. Start Sandbox with --InterfaceType=Web --Api=true.");
 
         public Task<JObject> Deploy(ApiRequest request) => throw new ApiException("Sandbox runs files of the project, nothing is deployed to it. After a change of C# call POST /stop, build the project and start Sandbox again. Data and dimensions are read again by POST /start with {\"resetDatabase\":true}, layouts by POST /browser/reload.");
+
+        public Task<JObject> PublishScenario(ScenarioRecording recording) => _publisher.Publish(recording);
 
         public void Stop() => _stop();
     }
