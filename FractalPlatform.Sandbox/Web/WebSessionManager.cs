@@ -1,5 +1,6 @@
 using FractalPlatform.Client.Api;
 using FractalPlatform.Client.Sessions;
+using FractalPlatform.Client.UI.DOM.Controls;
 using FractalPlatform.Common.Debuging;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
@@ -40,6 +41,28 @@ namespace FractalPlatform.Sandbox.Web
                 {
                     return UserSession.HasForms && UserSession.ActiveForm.NeedReloadData;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Next items of the long list, script.js requests them when the user opens the list or looks for a text.
+        /// </summary>
+        public ControlData LoadControlData(
+            string control,
+            string text,
+            string skip)
+        {
+            lock (UserSession.Application.Instance)
+            {
+                if (!UserSession.HasForms)
+                {
+                    return null;
+                }
+
+                return UserSession.ActiveForm.LoadControlData(
+                    control,
+                    text,
+                    Math.Max(ParseInt(skip) ?? 0, 0));
             }
         }
 
@@ -114,16 +137,27 @@ namespace FractalPlatform.Sandbox.Web
 
                 UserSession.ParseScroll(formData.GetValueOrDefault("Scroll"));
 
-                var needRedirect = DoAction(
-                    btn,
-                    formData,
-                    formCollection.Files.Select(x => new ApiFile
-                    {
-                        FileName = x.FileName,
-                        ContentType = x.ContentType,
-                        Length = x.Length,
-                        CopyTo = x.CopyTo
-                    }).ToList());
+                bool needRedirect;
+
+                if (btn == "EditRow")
+                {
+                    OpenRow(formData);
+
+                    needRedirect = true;
+                }
+                else
+                {
+                    needRedirect = DoAction(
+                        btn,
+                        formData,
+                        formCollection.Files.Select(x => new ApiFile
+                        {
+                            FileName = x.FileName,
+                            ContentType = x.ContentType,
+                            Length = x.Length,
+                            CopyTo = x.CopyTo
+                        }).ToList());
+                }
 
                 if (!UserSession.HasForms) //the last form is closed
                 {
@@ -148,6 +182,16 @@ namespace FractalPlatform.Sandbox.Web
 
                 return RenderActiveForm();
             });
+        }
+
+        //script.js posts the link of the row when the form has entered values. Only the web server keeps these values.
+        private void OpenRow(Dictionary<string, string> formData)
+        {
+            var editKeyAndIndex = formData["EditKey"].Split(';');
+
+            Click(
+                editKeyAndIndex[0],
+                ParseInt(editKeyAndIndex.ElementAtOrDefault(1)));
         }
 
         private WebResult Execute(

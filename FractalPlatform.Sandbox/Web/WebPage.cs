@@ -36,7 +36,6 @@ namespace FractalPlatform.Sandbox.Web
                     <meta charset="utf-8" />
                     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
                     <title>{Encode(app.Name)}</title>
-                    <link rel="stylesheet" href="/lib/bootstrap/dist/css/bootstrap.min.css" />
                     <link rel="stylesheet" href="/css/Site.css" />
                     <link rel="stylesheet" href="{Encode(themeUrl)}" />
                     {renderForm.RenderStyles()}
@@ -44,32 +43,21 @@ namespace FractalPlatform.Sandbox.Web
                     {RenderAsyncReload(userSession)}
                 </head>
                 <body>
-                    <main role="main" class="pb-3">
-                        <div class="text-center">
-                            <form id="frm" action="/{Encode(app.Name)}/{Encode(form.Name)}" enctype="multipart/form-data" method="post">
-                                <input type="hidden" name="EditKey" value="" />
-                                <input type="hidden" name="MenuAction" value="" />
-                                <input type="hidden" id="Scroll" name="Scroll" value="" />
-                                <input type="hidden" id="sbtn" name="sbtn" value="" />
-                                <input type="hidden" id="docID" name="docID" value="{form.DocID}" />
-                                <input type="hidden" id="parentKey" name="parentKey" value="{Encode(form.ParentKey.ToString())}" />
-                                <input type="hidden" id="windowId" name="windowId" value="{app.WindowID}" />
-                                <div style="width:100%;height:100%" align="center">
-                                    <table id="Main" cellspacing="10" cellpadding="10" nowrap>
-                                        <tr>
-                                            <td id="tdTools" style="display:none;" align="left" nowrap></td>
-                                            <td valign="top" align="right" nowrap>{RenderHeader(userSession)}</td>
-                                        </tr>
-                                        <tr>
-                                            <td colspan="2">{body}</td>
-                                        </tr>
-                                        <tr>
-                                            <td colspan="2" align="right">{RenderFooter(userSession)}</td>
-                                        </tr>
-                                    </table>
-                                </div>
-                            </form>
-                        </div>
+                    <main>
+                        <form id="frm" action="/{Encode(app.Name)}/{Encode(form.Name)}" enctype="multipart/form-data" method="post">
+                            <input type="hidden" name="EditKey" value="" />
+                            <input type="hidden" name="MenuAction" value="" />
+                            <input type="hidden" id="Scroll" name="Scroll" value="" />
+                            <input type="hidden" id="sbtn" name="sbtn" value="" />
+                            <input type="hidden" id="docID" name="docID" value="{form.DocID}" />
+                            <input type="hidden" id="parentKey" name="parentKey" value="{Encode(form.ParentKey.ToString())}" />
+                            <input type="hidden" id="windowId" name="windowId" value="{app.WindowID}" />
+                            <div id="Main">
+                                <div class="fp-bar">{RenderHeader(userSession)}</div>
+                                {body}
+                                <div class="fp-actions">{RenderFooter(userSession)}</div>
+                            </div>
+                        </form>
                     </main>
                     {renderForm.RenderScrollScript()}
                 </body>
@@ -134,7 +122,7 @@ namespace FractalPlatform.Sandbox.Web
 
             if (form.IsFilterButtonVisible)
             {
-                sb.Append($"""<input type="text" name="FilterText" value="{Encode(form.Filter)}" /> """);
+                sb.Append($"""<input type="search" name="FilterText" value="{Encode(form.Filter)}" /> """);
                 sb.Append(RenderButton(userSession, "Filter", form.FilterButtonText));
             }
 
@@ -144,7 +132,8 @@ namespace FractalPlatform.Sandbox.Web
                 sb.Append(RenderSelect("UITheme",
                                        "themeChanged(this)",
                                        form.Themes.Select(x => x.ToString()),
-                                       form.GetUserTheme()));
+                                       form.GetUserTheme(),
+                                       form.IsCustomUserTheme())); //it is not in the list
             }
 
             if (form.IsLanguageButtonVisible &&
@@ -184,12 +173,12 @@ namespace FractalPlatform.Sandbox.Web
 
             if (form.IsUpdateButtonVisible)
             {
-                sb.Append(RenderButton(userSession, "Update", form.UpdateButtonText));
+                sb.Append(RenderButton(userSession, "Update", form.UpdateButtonText, cssClass: "fp-primary"));
             }
 
             if (form.IsSaveButtonVisible)
             {
-                sb.Append(RenderButton(userSession, "Save", form.SaveButtonText));
+                sb.Append(RenderButton(userSession, "Save", form.SaveButtonText, cssClass: "fp-primary"));
             }
 
             if (form.IsCancelButtonVisible)
@@ -205,24 +194,28 @@ namespace FractalPlatform.Sandbox.Web
             string name,
             string text,
             string onClick = null,
-            bool isEnabled = true)
+            bool isEnabled = true,
+            string cssClass = null)
         {
             var click = onClick != null ? $"onclick=\"{onClick}\"" : string.Empty;
 
             var disabled = !isEnabled ? "disabled" : string.Empty;
 
-            return $"""<button type="submit" name="btn" value="{name}" id="btn{name}" style="min-width:90px;" {click} {disabled}>{Encode(userSession.ActiveForm.GetLocalizedValue(text))}</button> """;
+            return $"""<button type="submit" name="btn" value="{name}" id="btn{name}" class="{cssClass}" {click} {disabled}>{Encode(userSession.ActiveForm.GetLocalizedValue(text))}</button> """;
         }
 
         private static string RenderSelect(
             string name,
             string onChange,
             IEnumerable<string> items,
-            string selectedItem)
+            string selectedItem,
+            bool isHiddenItem = false)
         {
+            var hiddenItem = isHiddenItem ? "<option selected hidden></option>" : string.Empty;
+
             var options = items.Select(x => $"<option{(x == selectedItem ? " selected" : string.Empty)}>{Encode(x)}</option>");
 
-            return $"""<select name="{name}" onchange="{onChange}">{string.Concat(options)}</select> """;
+            return $"""<select name="{name}" onchange="{onChange}">{hiddenItem}{string.Concat(options)}</select> """;
         }
     }
 }

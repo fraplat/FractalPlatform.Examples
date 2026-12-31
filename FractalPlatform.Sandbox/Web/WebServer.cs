@@ -119,6 +119,31 @@ namespace FractalPlatform.Sandbox.Web
                 return;
             }
 
+            if (segments.Length > 0 && segments[^1].Equals("GetControlData", StringComparison.OrdinalIgnoreCase))
+            {
+                var data = _sessionManager.LoadControlData(
+                    request.Query["control"],
+                    request.Query["text"],
+                    request.Query["skip"]);
+
+                if (data == null)
+                {
+                    response.StatusCode = StatusCodes.Status404NotFound;
+
+                    return;
+                }
+
+                response.Headers.CacheControl = "no-store";
+
+                await response.WriteAsJsonAsync(new
+                {
+                    items = data.Items,
+                    hasMore = data.HasMore
+                });
+
+                return;
+            }
+
             if (segments.Length > 2 || (segments.Length > 0 && segments[^1].Contains('.')))
             {
                 response.StatusCode = StatusCodes.Status404NotFound; //static file is not found

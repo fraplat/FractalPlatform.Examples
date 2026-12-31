@@ -1,0 +1,553 @@
+/* Controls of the platform. Own pages of applications use them too, so only classes of the platform are styled here.
+   Colors are based on the text of the page, popups use the theme if the page has it. */
+.grbContent, .fp-row > div, .fp-row > .fp-wide {
+    min-width: 0;
+}
+
+/* The label and the control are in one line until there is enough space for them.
+   Renders of applications can return cells instead of divs, they are placed in the same way. */
+.fp-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    padding: .375rem 0;
+    border: 0;
+    text-align: left;
+}
+
+.fp-row > tbody, .fp-row > tbody > tr {
+    display: contents;
+}
+
+.fp-row > label:first-child, .fp-row > tbody > tr > td:first-child:not(:only-child) {
+    flex: 0 1 auto;
+    min-width: min(100%, 10rem);
+    padding: .5rem 0;
+    overflow-wrap: anywhere;
+}
+
+.fp-row > div, .fp-row > tbody > tr > td {
+    flex: 1 1 16rem;
+    border-radius: .5rem;
+}
+
+.fp-row > .fp-wide, .fp-row > tbody > tr > td:is([colspan], :only-child) {
+    flex-basis: 100%;
+}
+
+.fp-row > div > :is(input:not([type=checkbox]), select, textarea, video, iframe, audio) {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.fp-row > div > textarea {
+    resize: vertical;
+}
+
+.fp-row input[type=checkbox], .fp-row input[type=radio] {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    vertical-align: middle;
+}
+
+.fp-row > div > input[type=checkbox] {
+    display: block;
+    margin: .625rem 0;
+}
+
+.fp-row > div > :is(img, video, iframe) {
+    border: 0;
+    border-radius: .5rem;
+}
+
+.fp-row > div > :is(video, iframe) {
+    aspect-ratio: 16 / 9;
+}
+
+.fp-row > div > img {
+    display: block;
+    max-width: 100%;
+    max-height: 28rem;
+}
+
+.fp-row > .fp-wide > img {
+    margin: 0 auto;
+}
+
+.fp-row:has(> div > input[type=checkbox]) {
+    flex-wrap: nowrap;
+}
+
+.fp-row > div:has(> input[type=checkbox]) {
+    flex: 1 0 2rem;
+}
+
+.fp-row > .fp-end {
+    text-align: right;
+}
+
+/* The group has only buttons, for example the start page with the login */
+:where(.grbBottomBorder > .grbContent:not(:has(> .fp-row > :not(.fp-end)))) > .fp-row > .fp-end {
+    text-align: center;
+}
+
+:where(.grbBottomBorder > .grbContent:not(:has(> .fp-row > :not(.fp-end))) > .fp-row > .fp-end) > :is(button, .fp-btn) {
+    min-width: min(100%, 17rem);
+}
+
+/* Buttons of other groups look in the same way on phones */
+@media (max-width: 40rem) {
+    .grbContent > .fp-row > .fp-end {
+        text-align: center;
+    }
+
+    .grbContent > .fp-row > .fp-end > :is(button, .fp-btn) {
+        min-width: min(100%, 17rem);
+    }
+}
+
+.fp-error {
+    margin: 0;
+    padding: .25rem .5rem;
+    color: #e5484d;
+    font-size: .875rem;
+}
+
+.fp-line {
+    display: flex;
+    gap: .5rem;
+}
+
+.fp-line > :is(input, img + input) {
+    flex: 1;
+    min-width: 0;
+}
+
+.fp-btn {
+    display: inline-block;
+    padding: .5rem .75rem;
+    border: 1px solid var(--fp-line, currentColor);
+    border-radius: .5rem;
+    text-align: center;
+    text-decoration: none;
+}
+
+/* Groups */
+:where(.grbTopBorder, .grbBottomBorder) {
+    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+    text-align: left;
+}
+
+:where(.grbTopBorder) {
+    margin: .5rem 0 0;
+    padding: .75rem 1rem 0;
+    border-bottom: 0;
+    border-radius: .75rem .75rem 0 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+:where(.grbBottomBorder) {
+    margin: 0 0 .5rem;
+    padding: .5rem 1rem;
+    border-top: 0;
+    border-radius: 0 0 .75rem .75rem;
+}
+
+/* Filter, languages and buttons */
+.fp-bar, .fp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .5rem;
+    padding: .5rem 0;
+}
+
+.fp-actions:not(:has(*)), .fp-bar:not(:has(*)) {
+    display: none;
+}
+
+.fp-actions > button {
+    min-width: 6rem;
+}
+
+.fp-tools {
+    margin-right: auto;
+}
+
+.fp-tools[open] {
+    flex-basis: 100%;
+}
+
+.fp-tools > button {
+    margin: .25rem .125rem 0 0;
+    padding: .25rem .5rem;
+    font-size: .875rem;
+}
+
+/* Grid */
+.fp-grid {
+    overflow-x: auto;
+}
+
+.gridTable {
+    border-collapse: collapse;
+    width: 100%;
+    text-align: left;
+}
+
+.gridTable > * > tr > * {
+    padding: .5rem .75rem;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+    font-weight: inherit;
+    white-space: nowrap;
+}
+
+.gridTable a:not(:hover) {
+    text-decoration: none;
+}
+
+.gridHeaderRow a {
+    color: inherit;
+}
+
+.gridTable[data-url] > tbody > tr, .fp-tree [data-index] {
+    cursor: pointer;
+}
+
+:where(.gridTable > tbody > tr:hover) {
+    background-color: color-mix(in srgb, currentColor 5%, transparent);
+}
+
+:where(.gridHeaderRow) {
+    background-color: color-mix(in srgb, currentColor 9%, transparent);
+    font-weight: 600;
+}
+
+:where(.gridSelectedRow, .gridSelectedRow:hover) {
+    background-color: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+/* Tree */
+.fp-tree, .fp-tree ul {
+    margin: 0;
+    padding: 0 0 0 1.25rem;
+    list-style: none;
+}
+
+.fp-tree {
+    padding: 0;
+    line-height: 2;
+}
+
+.fp-tree li > [data-index] {
+    margin-left: 1.1rem;
+}
+
+.fp-tree [data-index] {
+    padding: .25rem .5rem;
+    border-radius: .375rem;
+}
+
+/* Menu of the control and the search in long lists */
+.fp-popup {
+    position: fixed;
+    z-index: 10000;
+    box-sizing: border-box;
+    min-width: 11rem;
+    max-width: 100vw;
+    max-height: 100vh;
+    padding: .25rem;
+    overflow: auto;
+    border: 1px solid var(--fp-line, #ccc);
+    border-radius: .5rem;
+    background-color: var(--fp-surface, #fff);
+    color: var(--fp-fg, #222);
+    text-align: left;
+    box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / .25);
+}
+
+.fp-popup :is(button, [role=option]) {
+    display: block;
+    width: 100%;
+    min-height: 2.25rem;
+    padding: .375rem .75rem;
+    overflow: hidden;
+    border: 0;
+    border-radius: .375rem;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.fp-popup :is(button:hover, button:focus, [aria-selected=true]) {
+    outline: 0;
+    background-color: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.fp-popup hr {
+    margin: .25rem 0;
+    border: 0;
+    border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.fp-popup > input {
+    width: 100%;
+    margin-bottom: .25rem;
+    font: inherit;
+}
+
+.fp-popup > [role=listbox] {
+    max-height: 16rem;
+    overflow-y: auto;
+}
+
+.fp-popup > p {
+    margin: 0;
+    padding: .375rem .75rem;
+    opacity: .7;
+}
+
+/* Components */
+.fp-options, .fp-brands {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.25rem;
+    padding: .5rem 0;
+}
+
+.fp-brands {
+    justify-content: center;
+    gap: .75rem;
+}
+
+.fp-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+.fp-card {
+    flex: 0 1 100%;
+    max-width: 25rem;
+    padding: .75rem;
+    border-radius: .5rem;
+    background-color: #fff;
+}
+
+.fp-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+    padding: .25rem 0;
+}
+
+.fp-tag, .fp-pages > * {
+    display: inline-flex;
+    align-items: center;
+    padding: .25rem .625rem;
+    border-radius: .5rem;
+    background-color: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.fp-tag > button {
+    margin: 0 -.375rem 0 .25rem;
+    padding: 0 .375rem;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.fp-tags > input {
+    flex: 1 1 8rem;
+    min-width: 0;
+}
+
+.fp-like {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+}
+
+button.fp-like {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.fp-pages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+}
+
+span.fp-pages {
+    display: inline-flex;
+}
+
+.fp-pages > a {
+    background: none;
+}
+
+.fp-message {
+    margin: 0 0 .375rem;
+    overflow-wrap: anywhere;
+}
+
+.fp-row small {
+    opacity: .7;
+}
+
+.fp-comment {
+    display: flex;
+    gap: .75rem;
+    padding: .75rem 0;
+    border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.fp-comment > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.fp-comment p {
+    margin: .25rem 0;
+}
+
+.fp-comment > div > img {
+    max-width: 100%;
+    max-height: 20rem;
+    border-radius: .5rem;
+}
+
+.fp-avatar {
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.fp-code, .fp-map {
+    max-width: 100%;
+    margin: 0 auto;
+    border-radius: .5rem;
+}
+
+.fp-map {
+    max-height: 75vh;
+}
+
+.fp-row progress {
+    width: 100%;
+    margin-top: .5rem;
+    accent-color: var(--fp-accent, auto);
+}
+
+/* Charts, colors are different for light and dark themes */
+.fp-chart {
+    max-width: 32rem;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.fp-chart > figcaption {
+    margin-bottom: .5rem;
+    font-weight: 600;
+}
+
+.fp-chart > svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+}
+
+.fp-chart text {
+    fill: currentColor;
+    font-size: 13px;
+    opacity: .85;
+}
+
+.fp-axis {
+    stroke: currentColor;
+    stroke-width: 1px;
+    opacity: .15;
+}
+
+.fp-chart polyline {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2px;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+/* The point is visible only under the mouse, its area is bigger than the point */
+.fp-chart g > circle {
+    fill: currentColor;
+    fill-opacity: 0;
+    stroke: transparent;
+    stroke-width: 16px;
+}
+
+.fp-chart g > circle:hover {
+    fill-opacity: 1;
+}
+
+.fp-chart path[class^=fp-c] {
+    fill: currentColor;
+}
+
+.fp-chart > .fp-pie {
+    width: 15rem;
+    max-width: 100%;
+    margin: 0 auto;
+    transform: rotate(-90deg);
+}
+
+.fp-pie > circle {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 50px;
+}
+
+.fp-chart path[class^=fp-c]:hover, .fp-pie > circle:hover {
+    opacity: .8;
+}
+
+.fp-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .25rem 1rem;
+    margin: .75rem 0 0;
+}
+
+.fp-legend i {
+    display: inline-block;
+    width: .75rem;
+    height: .75rem;
+    margin-right: .375rem;
+    border-radius: .1875rem;
+    background-color: currentColor;
+}
+
+.fp-c1 { color: light-dark(#257de0, #338ced); }
+.fp-c2 { color: light-dark(#f47230, #e76624); }
+.fp-c3 { color: light-dark(#00b894, #00a888); }
+.fp-c4 { color: light-dark(#f2a600, #d28e05); }
+.fp-c5 { color: light-dark(#ee7fac, #e24d8b); }
+.fp-c6 { color: light-dark(#008a17, #0aac23); }
+.fp-c7 { color: light-dark(#6a4ce2, #9887ef); }
+.fp-c8 { color: light-dark(#ec4647, #eb6263); }
+.fp-c9 { color: color-mix(in srgb, currentColor 45%, transparent); }
